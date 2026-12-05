@@ -89,7 +89,7 @@ test('landing → setup → investigation → report, with Mon on the recorded t
   await page.getByRole('button', { name: 'Release Mon!' }).click();
   await page.waitForURL(/\/jobs\/[0-9a-f-]{36}$/);
   const id = page.url().split('/').pop()!;
-  await page.waitForSelector('text=Waiting for the replay');
+  await page.waitForFunction(() => { const img = document.querySelector('[data-testid=live-capture]') as HTMLImageElement | null; return Boolean(img && img.naturalWidth > 0); });
   await page.waitForSelector('.tl.now');
   await shot(page, '03-investigating', false);
   await until(page, 'Report ready');

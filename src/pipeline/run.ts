@@ -1,6 +1,6 @@
 // URL → exploration → observation → evidence → Web3 and Monad analysis → report, inside one job process.
 import { execFileSync } from 'node:child_process';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium, type Browser } from 'playwright';
 import { loadModules, PERCEPT_WORKER, type Modules } from '../modules.ts';
@@ -184,6 +184,7 @@ export async function runPipeline(input: RunInput, emit: Emit): Promise<Report> 
 
   let proxy: EgressProxy | undefined;
   let browser: Browser | undefined;
+  let liveTimer: NodeJS.Timeout | undefined;
   let worker: { ready: Promise<unknown>; kill(): void } | undefined;
   const warnings: string[] = [];
   try {
@@ -208,6 +209,17 @@ export async function runPipeline(input: RunInput, emit: Emit): Promise<Report> 
     await policy.install(context);
     const page = await context.newPage();
     page.on('dialog', (dialog) => { void dialog.dismiss().catch(() => {}); });
+    // A small, disposable picture of the page for the person waiting. It is not evidence and is removed after the run.
+    let capturing = false;
+    liveTimer = setInterval(() => {
+      if (capturing || page.url() === 'about:blank') return;
+      capturing = true;
+      void page.screenshot({ type: 'jpeg', quality: 50, scale: 'css', caret: 'initial', timeout: 2_000 })
+        .then((bytes) => writeFile(join(jobDir, 'live.tmp'), bytes))
+        .then(() => rename(join(jobDir, 'live.tmp'), join(jobDir, 'live.jpg')))
+        .catch(() => {})
+        .finally(() => { capturing = false; });
+    }, 2_500);
     const observer = createObserver(page, mods, { shotDir: join(jobDir, 'shots') });
 
     const records: ActionRecord[] = [];
@@ -367,8 +379,10 @@ export async function runPipeline(input: RunInput, emit: Emit): Promise<Report> 
     throw error;
   } finally {
     worker?.kill();
+    clearInterval(liveTimer);
     await browser?.close().catch(() => {});
     await proxy?.close();
+    await Promise.all(['live.jpg', 'live.tmp'].map((name) => rm(join(jobDir, name), { force: true }).catch(() => {})));
   }
 }
 

@@ -72,6 +72,7 @@ test('one API call runs URL → exploration → analysis → report → replay',
   }
   for (const rec of report.recommendations) for (const ref of rec.evidence_refs) assert.ok(registry.has(ref), ref);
   assert.ok(report.evidence.some((e: any) => e.image), 'screenshots are kept with evidence');
+  assert.equal((await s.get(`/api/v1/jobs/${id}/live`)).status, 404, 'no preview is kept after the run');
   const shot = await s.get(`/api/v1/jobs/${id}/evidence/${report.evidence.find((e: any) => e.image).image}`);
   assert.equal(shot.headers.get('content-type'), 'image/png');
   assert.ok((await shot.arrayBuffer()).byteLength > 1000);

@@ -4,6 +4,7 @@ import { useJob, isTerminal } from '../useJob.ts';
 import { Link, navigate, RecordedNotice, Shell, Stepper } from '../ui.tsx';
 import { ReplayStage, type MonState } from './ReplayStage.tsx';
 import { FindingsTour, tourStops } from './FindingsTour.tsx';
+import { LiveView } from './LiveView.tsx';
 import type { Stage } from '../../../src/contract.ts';
 
 const STAGES: [Stage, string, string, string][] = [
@@ -65,6 +66,7 @@ export function Investigation({ id }: { id: string }) {
       : noSteps ? { title: 'No replay for this investigation', text: replay ? 'No click with a usable capture was recorded. The report is still available.' : expectedNoReplay ? 'No replay was recorded for this investigation. The report is still available.' : 'The replay artifact was not returned. The report is still available.', busy: false } : null)
     : fault ? { title: 'No replay available', text: 'A replay is only produced when an investigation finishes.', busy: false }
     : { title: 'Waiting for the replay', text: 'Captures appear after the investigation finishes. This is not a live view.', busy: true };
+  const say = done ? 'All done! Your report is ready.' : fault ? fault.bubble : stage === 'exploring' && lastAction ? `Tried "${lastAction.slice(0, 30)}"` : (stage && BUBBLE[stage]) || 'Getting my gear ready…';
   const observed = report?.chain_verification.observed_chain_id as number | null | undefined;
 
   async function cancel() {
@@ -117,9 +119,9 @@ export function Investigation({ id }: { id: string }) {
         <div className="a-vp" style={{ display: 'grid', gap: 32, alignContent: 'start', minWidth: 0 }}>
         {done && report && <FindingsTour key={id} jobId={id} stops={tourStops(report)} />}
         <section aria-label="Investigation replay">
-          <div className="row" style={{ marginBottom: 12 }}><h2 style={{ margin: 0 }}>Investigation Replay</h2></div>
-          <ReplayStage jobId={id} url={job.request.url} replay={done ? replay : null} monState={monState}
-            bubble={done ? 'All done! Your report is ready.' : fault ? fault.bubble : stage === 'exploring' && lastAction ? `Tried "${lastAction.slice(0, 30)}"` : (stage && BUBBLE[stage]) || 'Getting my gear ready…'} overlay={overlay} />
+          <div className="row" style={{ marginBottom: 12 }}><h2 style={{ margin: 0 }}>{active ? 'Live Investigation' : 'Investigation Replay'}</h2></div>
+          {active ? <LiveView jobId={id} url={job.request.url} monState={monState} bubble={say} />
+            : <ReplayStage jobId={id} url={job.request.url} replay={done ? replay : null} monState={monState} bubble={say} overlay={overlay} />}
         </section>
         </div>
 

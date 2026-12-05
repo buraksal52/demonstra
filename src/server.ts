@@ -128,6 +128,13 @@ export function buildServer(config: Config, options: { workerPath?: string; log?
     if (job.status !== 'completed' || !file || !existsSync(file)) return fail(reply, 404, 'image_not_found', 'no such image');
     return reply.type('image/png').send(createReadStream(file));
   });
+  app.get('/api/v1/jobs/:id/live', async (request, reply) => {
+    const job = find(request, reply);
+    if (!job) return reply;
+    const bytes = job.status === 'running' ? await readFile(join(store.dir(job.id), 'live.jpg')).catch(() => null) : null;
+    if (!bytes) return fail(reply, 404, 'image_not_found', 'no live preview');
+    return reply.header('cache-control', 'no-store').type('image/jpeg').send(bytes);
+  });
   app.get('/api/v1/jobs/:id/events', async (request, reply) => {
     const job = find(request, reply);
     if (!job) return reply;
