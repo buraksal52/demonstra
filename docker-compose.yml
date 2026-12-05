@@ -27,7 +27,8 @@ services:
       - /tmp:size=1g,mode=1777
       - /run:size=16m
     shm_size: 1gb
-    cpus: 3.5
+    # Sized for a 5 vCPU / 6 GB host that also runs Coolify: one analysis at a time.
+    cpus: 4
     mem_limit: 4g
     memswap_limit: 4g
     pids_limit: 1024

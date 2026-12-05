@@ -21,7 +21,6 @@ FROM base AS app
 RUN npm ci --omit=dev && npm cache clean --force
 COPY src ./src
 COPY scripts ./scripts
-COPY demo-pack ./demo-pack
 COPY --chmod=0755 deploy/entrypoint.sh ./deploy/entrypoint.sh
 COPY --from=build /app/web/dist ./web/dist
 RUN mkdir -p /data && chown pwuser:pwuser /data && chmod 700 /data
@@ -33,7 +32,7 @@ CMD ["node", "--disable-warning=ExperimentalWarning", "src/main.ts"]
 FROM app AS test
 RUN npm ci
 COPY test ./test
-COPY tsconfig.json ./
+COPY tsconfig.json .gitignore ./
 COPY web ./web-src
 RUN mkdir -p web && cp -r web-src/src web/src && rm -rf web-src
 
