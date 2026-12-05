@@ -64,3 +64,10 @@ test('the password can be switched off only for a loopback origin', () => {
   assert.equal(loadConfig({ host: '0.0.0.0' }, env('http://127.0.0.1:8787')).authPassword, null);
   for (const origin of ['https://demo.example', 'http://127.0.0.1.evil.example']) assert.throws(() => loadConfig({ host: '0.0.0.0' }, env(origin)));
 });
+
+test('public access without a password needs the explicit open-demo flag and https', () => {
+  const env = (extra: Record<string, string>) => ({ DEMO_PUBLIC_ORIGIN: 'https://demo.example', ...extra }) as NodeJS.ProcessEnv;
+  assert.throws(() => loadConfig({ host: '0.0.0.0' }, env({})), /non-loopback/);
+  assert.equal(loadConfig({ host: '0.0.0.0' }, env({ DEMO_OPEN_ACCESS: '1' })).authPassword, null);
+  assert.throws(() => loadConfig({ host: '0.0.0.0' }, env({ DEMO_OPEN_ACCESS: '1', DEMO_PUBLIC_ORIGIN: 'http://demo.example' })), /https/);
+});

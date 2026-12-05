@@ -49,7 +49,7 @@ export function loadConfig(overrides: Partial<Config> = {}, env: NodeJS.ProcessE
     publicOrigin: env.DEMO_PUBLIC_ORIGIN ? new URL(env.DEMO_PUBLIC_ORIGIN).origin : null,
     authUser: env.DEMO_AUTH_USER || 'demonstra',
     // Private mode only: refused below unless the public origin is plain-http loopback.
-    authPassword: env.DEMO_NO_AUTH === '1' ? null : env.DEMO_AUTH_PASSWORD || null,
+    authPassword: env.DEMO_NO_AUTH === '1' || env.DEMO_OPEN_ACCESS === '1' ? null : env.DEMO_AUTH_PASSWORD || null,
     trustProxy: env.DEMO_TRUST_PROXY === '1',
     requestsPerMinute: int(env.DEMO_REQUESTS_PER_MINUTE, 600, 10, 100_000),
     jobsPerTenMinutes: int(env.DEMO_JOBS_PER_10_MINUTES, 10, 1, 1000),
@@ -72,7 +72,9 @@ export function loadConfig(overrides: Partial<Config> = {}, env: NodeJS.ProcessE
   if (config.authPassword !== null && config.authPassword.length < 16) throw new Error('DEMO_AUTH_PASSWORD must have at least 16 characters');
   if (!['127.0.0.1', '::1'].includes(config.host)) {
     const tunnelOnly = env.DEMO_NO_AUTH === '1' && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(config.publicOrigin ?? '');
-    if ((!config.authPassword && !tunnelOnly) || !config.publicOrigin) throw new Error('refusing to bind a non-loopback host without DEMO_AUTH_PASSWORD and DEMO_PUBLIC_ORIGIN');
+    // Owner's explicit choice to let anyone use a temporary demo. Address, egress, queue and rate limits still apply.
+    const openDemo = env.DEMO_OPEN_ACCESS === '1';
+    if ((!config.authPassword && !tunnelOnly && !openDemo) || !config.publicOrigin) throw new Error('refusing to bind a non-loopback host without DEMO_AUTH_PASSWORD and DEMO_PUBLIC_ORIGIN');
     const origin = new URL(config.publicOrigin);
     if (origin.protocol !== 'https:' && !['127.0.0.1', 'localhost'].includes(origin.hostname)) throw new Error('DEMO_PUBLIC_ORIGIN must use https');
     if (config.testAllowOrigins.length || config.testRpcEndpoint) throw new Error('test overrides are not allowed on a non-loopback host');

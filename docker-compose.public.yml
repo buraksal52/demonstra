@@ -1,9 +1,12 @@
 # Public HTTPS behind Coolify's Traefik. Use with docker-compose.yml, never with docker-compose.local.yml:
 #   docker compose -f docker-compose.yml -f docker-compose.public.yml up -d --build
-# DEMO_PUBLIC_ORIGIN must be https://$DEMO_DOMAIN. The password stays mandatory.
+# DEMO_PUBLIC_ORIGIN must be https://$DEMO_DOMAIN. The password stays mandatory unless the owner sets
+# DEMO_OPEN_ACCESS=1, which lets anyone start, view and cancel analyses. Temporary demos only.
 services:
   demonstra:
     networks: [default, coolify]
+    environment:
+      DEMO_OPEN_ACCESS: ${DEMO_OPEN_ACCESS:-0}
     labels:
       traefik.enable: "true"
       traefik.docker.network: coolify
