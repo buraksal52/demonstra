@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { redact } from '../security/redact.mjs';
 import { EVENT_SCHEMA, TERMINAL, type EventType, type Job, type JobError, type JobEvent, type JobRequest, type JobStatus, type Stage } from '../contract.ts';
 
 export function createStore(dataDir: string, maxStoredJobs: number) {
@@ -50,10 +51,10 @@ export function createStore(dataDir: string, maxStoredJobs: number) {
     },
     setRunning(id: string) { db.prepare("UPDATE jobs SET status = 'running', started_at = ? WHERE id = ?").run(now(), id); },
     setStage(id: string, stage: Stage) { db.prepare('UPDATE jobs SET stage = ? WHERE id = ?').run(stage, id); },
-    finish(id: string, status: JobStatus, error: JobError | null = null) { db.prepare('UPDATE jobs SET status = ?, finished_at = ?, error = ? WHERE id = ?').run(status, now(), error ? JSON.stringify(error) : null, id); },
+    finish(id: string, status: JobStatus, error: JobError | null = null) { db.prepare('UPDATE jobs SET status = ?, finished_at = ?, error = ? WHERE id = ?').run(status, now(), error ? JSON.stringify(redact(error)) : null, id); },
     addEvent(id: string, type: EventType, payload: Record<string, unknown>): JobEvent {
       const seq = Number((db.prepare('SELECT COALESCE(MAX(seq), 0) + 1 AS next FROM events WHERE job_id = ?').get(id) as any).next);
-      const event: JobEvent = { schema_version: EVENT_SCHEMA, job_id: id, seq, timestamp_ms: Date.now(), type, payload };
+      const event: JobEvent = { schema_version: EVENT_SCHEMA, job_id: id, seq, timestamp_ms: Date.now(), type, payload: redact(payload) };
       db.prepare('INSERT INTO events (job_id, seq, body) VALUES (?, ?, ?)').run(id, seq, JSON.stringify(event));
       return event;
     },

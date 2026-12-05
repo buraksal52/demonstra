@@ -60,6 +60,10 @@ export interface ProductModules {
   rpc_efficiency: { checks: ModuleCheck[] };
   monad_intelligence: { checks: ModuleCheck[] };
 }
+export interface EvidenceEntry {
+  ref: string; scenario: string; kind: 'direct' | 'inference' | 'documentation'; source: string; injected: boolean;
+  summary: string; data?: unknown; image?: string;
+}
 export interface ReplayStep {
   order: number; label: string; outcome: string; image: string; sha256: string;
   bbox: { x: number; y: number; w: number; h: number };
@@ -81,6 +85,8 @@ export interface Report {
   web3: { decision: string; metrics: ReportMetric[] };
   monad: { decision: string; score?: number | null; network: Record<string, unknown>; metrics: ReportMetric[] };
   modules?: ProductModules;
+  /** Every evidence_ref of a module check or recommendation resolves to one entry here. */
+  evidence?: EvidenceEntry[];
   chain_verification: Record<string, unknown>;
   contracts: { address: string; sources: string[]; analyzed: boolean; attribution: string | null; is_contract: boolean | null; proxy: { kind: string; implementation?: string } | null }[];
   tasks: TaskResult[];

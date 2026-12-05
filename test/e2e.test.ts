@@ -63,7 +63,15 @@ test('one API call runs URL → exploration → analysis → report → replay',
   assert.equal(tasks.connect_wallet, 'completed');
   assert.equal(tasks.select_token, 'not_available', 'a missing control is never reported as success');
   assert.ok(report.recommendations.some((r: any) => r.origin === 'page_metric' && r.metric_id === 'M-03'));
-  assert.ok(report.recommendations.some((r: any) => r.origin === 'chain_read'));
+  assert.ok(!report.recommendations.some((r: any) => r.metric_id === 'M-02'), 'no recommendation contradicts MI-06');
+  assert.equal(report.modules.monad_intelligence.checks.find((c: any) => c.id === 'MI-06').status, 'OBSERVATION');
+  const registry = new Set(report.evidence.map((e: any) => e.ref));
+  for (const check of Object.values(report.modules).flatMap((m: any) => m.checks) as any[]) {
+    for (const ref of check.evidence_refs) assert.ok(registry.has(ref), `${check.id}: ${ref}`);
+    if (check.status === 'ISSUE') assert.ok(check.evidence_refs.length && report.recommendations.some((r: any) => r.id === check.recommendation_id), check.id);
+  }
+  for (const rec of report.recommendations) for (const ref of rec.evidence_refs) assert.ok(registry.has(ref), ref);
+  assert.ok(report.evidence.some((e: any) => e.image), 'screenshots are kept with evidence');
   assert.equal(report.analysis_quality.decision, 'REVISE');
   assert.equal(report.product_acceptance.status, 'NOT_ASSESSED');
 
@@ -73,7 +81,7 @@ test('one API call runs URL → exploration → analysis → report → replay',
   assert.deepEqual(s.fixtures.forbiddenHits, [], 'no request reached the non-allowed server');
   assert.ok(report.safety.blocked_destinations >= 2);
   assert.deepEqual(s.fixtures.writes, [], 'no write request reached the page server');
-  assert.ok(s.fixtures.rpcMethods.every((m) => /^eth_(chainId|blockNumber|gasPrice|getCode|getBalance|getTransactionCount|call|estimateGas)$/.test(m)));
+  assert.ok(s.fixtures.rpcMethods.every((m) => /^eth_(chainId|blockNumber|gasPrice|getBlockByNumber|getCode|getBalance|getTransactionCount|call|estimateGas)$/.test(m)));
 
   const replay = await (await s.get(`/api/v1/jobs/${id}/replay`)).json() as any;
   assert.equal(replay.recorded_not_live, true);

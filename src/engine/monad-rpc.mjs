@@ -36,7 +36,7 @@ export class MonadRpcClient {
     try {
       const response = await fetch(this.endpoint, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id, method, params }), signal: controller.signal });
       const body = await response.json().catch(() => null);
-      const row = { id, method, duration_ms: Math.round(performance.now() - started), http_status: response.status, result: traceResult(method, body?.result), error: body?.error ?? null };
+      const row = { id, method, ...(method === 'eth_getBlockByNumber' ? { params: [params[0]] } : {}), duration_ms: Math.round(performance.now() - started), http_status: response.status, result: traceResult(method, body?.result), error: body?.error ?? null };
       this.calls.push(row);
       if (!response.ok || body?.error) { const error = new Error(body?.error?.message || `RPC HTTP ${response.status}`); error.code = body?.error?.code || response.status; error.rpc = row; throw error; }
       return body.result;
@@ -124,6 +124,8 @@ export async function analyzeMonadContracts({ endpoint = MONAD_MAINNET_RPC, targ
   const chainIdHex = await safeRequest(client, 'eth_chainId', [], failures);
   const chain_id = hex(chainIdHex);
   const latestBlock = await safeRequest(client, 'eth_blockNumber', [], failures);
+  // Bounded endpoint capability probes required by MI-10; these are independent of page traffic.
+  for (const tag of ['latest', 'safe', 'finalized']) await safeRequest(client, 'eth_getBlockByNumber', [tag, false], failures);
   const gasPriceHex = await safeRequest(client, 'eth_gasPrice', [], failures);
   const gas_price_wei = decodeUint256(gasPriceHex);
   const normalizedTargets = [...new Map((targets || []).map((target) => [address(target.address), { ...target, address: address(target.address) }]).filter(([key]) => key)).values()];

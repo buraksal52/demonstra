@@ -10,6 +10,7 @@ import { BlockedTargetError, validateTargetUrl } from './security/address.ts';
 import { serveWeb } from './web.ts';
 import { checkBasic, createLimiter } from './access.ts';
 import { silent, type Log } from './log.ts';
+import { redact } from './security/redact.mjs';
 
 const ID = /^[0-9a-f-]{36}$/;
 const IMAGE = /^step-\d{3}\.png$/;
@@ -63,7 +64,7 @@ export function buildServer(config: Config, options: { workerPath?: string; log?
   });
   app.setErrorHandler((error: any, _request, reply) => {
     const status = error.statusCode && error.statusCode < 500 ? error.statusCode : 500;
-    if (status === 500) console.error(error);
+    if (status === 500) console.error(redact(error));
     return fail(reply, status, status === 500 ? 'internal_error' : 'bad_request', status === 500 ? 'unexpected error' : 'the request could not be read');
   });
 
@@ -75,13 +76,13 @@ export function buildServer(config: Config, options: { workerPath?: string; log?
   };
 
   app.get('/api/v1/health', async () => ({ ok: store.healthy() }));
-  app.get('/api/v1/recorded', async () => ({ jobs: store.recorded() }));
+  app.get('/api/v1/recorded', async () => redact({ jobs: store.recorded() }));
   app.post('/api/v1/jobs', async (request, reply) => {
     try {
       const body = parseJobRequest(request.body);
       await validateTargetUrl(body.url, { allowOrigins: config.testAllowOrigins });
       if (submissions.hit('jobs')) { reply.header('retry-after', submissions.retryAfterSeconds('jobs')); return fail(reply, 429, 'rate_limited', 'the analysis limit for this period is reached'); }
-      return reply.code(202).send(manager.submit(body));
+      return reply.code(202).send(redact(manager.submit(body)));
     } catch (error) {
       if (error instanceof InputError) return fail(reply, 400, 'invalid_input', error.message);
       if (error instanceof BlockedTargetError) return fail(reply, 400, error.code, error.message);
@@ -89,8 +90,8 @@ export function buildServer(config: Config, options: { workerPath?: string; log?
       throw error;
     }
   });
-  app.get('/api/v1/jobs', async () => ({ jobs: store.list() }));
-  app.get('/api/v1/jobs/:id', async (request, reply) => find(request, reply) ?? reply);
+  app.get('/api/v1/jobs', async () => redact({ jobs: store.list() }));
+  app.get('/api/v1/jobs/:id', async (request, reply) => { const job = find(request, reply); return job ? redact(job) : reply; });
   app.post('/api/v1/jobs/:id/cancel', async (request, reply) => {
     const job = find(request, reply);
     if (!job) return reply;
@@ -139,7 +140,7 @@ export function buildServer(config: Config, options: { workerPath?: string; log?
     }
     manager.bus.on(job.id, write);
     res.on('close', close);
-    for (const event of store.events(job.id, sent)) write(event);
+    for (const event of store.events(job.id, sent)) write(redact(event));
     if (res.writableEnded) return reply;
     if (TERMINAL.has(store.get(job.id)!.status)) { close(); return reply; }
     heartbeat = setInterval(() => res.write(': keep-alive\n\n'), 15_000);

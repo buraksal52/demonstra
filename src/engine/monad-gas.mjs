@@ -20,18 +20,22 @@ export function judgeSamples(samples, criteria = GAS_CRITERIA) {
   return { status: large ? 'REVIEW_SUGGESTED' : 'NO_RECOMMENDATION', ...base, ...stats };
 }
 
-export async function analyzeGasHeadroom({ client, address, criteria = GAS_CRITERIA }) {
+export async function analyzeGasHeadroom({ client, address, criteria = GAS_CRITERIA, budget_ms = 30_000 }) {
+  // A contract reached mostly through other contracts can need thousands of reads; the job has a deadline.
+  const deadline = Date.now() + budget_ms;
+  let cut = false;
+  const late = () => { cut ||= Date.now() >= deadline; return cut; };
   const target = String(address).toLowerCase();
   const head = num(await client.request('eth_blockNumber', []));
   const hashes = new Map();
-  for (let w = 0; w < criteria.windows && hashes.size < criteria.max_samples * 3; w += 1) {
+  for (let w = 0; w < criteria.windows && hashes.size < criteria.max_samples * 3 && !late(); w += 1) {
     const to = head - 5 - w * criteria.window_blocks;
     const logs = await client.request('eth_getLogs', [{ address: target, fromBlock: hex(to - criteria.window_blocks + 1), toBlock: hex(to) }]).catch(() => []);
     for (const log of logs) if (log.transactionHash) hashes.set(log.transactionHash, true);
   }
   const samples = [];
   for (const hash of hashes.keys()) {
-    if (samples.length >= criteria.max_samples) break;
+    if (samples.length >= criteria.max_samples || late()) break;
     const tx = await client.request('eth_getTransactionByHash', [hash]).catch(() => null);
     if (!tx || String(tx.to).toLowerCase() !== target || !tx.input || tx.input === '0x') continue; // only direct calls
     const receipt = await client.request('eth_getTransactionReceipt', [hash]).catch(() => null);
@@ -49,9 +53,11 @@ export async function analyzeGasHeadroom({ client, address, criteria = GAS_CRITE
     const plausible = estimate <= limit;
     samples.push({ hash, from: tx.from, limit, estimate, selector: tx.input.slice(0, 10), reliable: stable && replays && plausible, why: !plausible ? 'estimate_exceeds_successful_limit' : !stable ? 'estimate_unstable' : replays ? null : 'call_fails_at_estimate' });
   }
+  const judged = judgeSamples(samples, criteria);
+  if (cut && judged.status === 'INSUFFICIENT_EVIDENCE') judged.reason = 'time_budget_exhausted';
   return {
     schema_version: 'demonstra.gas-headroom.v1', address: target, scanned_blocks: criteria.windows * criteria.window_blocks, latest_block: head,
-    criteria, ...judgeSamples(samples, criteria), examples: samples.filter((s) => s.reliable).slice(0, 5).map(({ hash, limit, estimate, selector }) => ({ hash, limit, estimate, selector })),
+    criteria, ...judged, time_budget_exhausted: cut, examples: samples.filter((s) => s.reliable).slice(0, 5).map(({ hash, limit, estimate, selector }) => ({ hash, limit, estimate, selector })),
     limitations: [
       'Actual gas consumption is not observable on Monad: receipts and traces report the limit.',
       'The estimate replays each call on the state before its block; earlier transactions in the same block are not applied.',

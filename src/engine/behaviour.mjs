@@ -28,7 +28,7 @@ export function wrongNetwork({ target, wallet_chain_id, timeline = [], after_con
   const requests = timeline.filter((e) => SWITCHING.has(e.method) && e.source !== 'harness');
   const wording = [after_connect.text, ...(after_connect.controls || [])].join('\n').split('\n').map((l) => l.trim()).filter((l) => l.length <= 120 && WRONG_NETWORK.test(l)).slice(0, 3);
   const evidence = [`wallet chain ${wallet_chain_id}, target chain ${target.chain_id} (${target.source === 'user_supplied' ? 'supplied by you' : 'seen in the page RPC replies'})`,
-    ...requests.map((e) => `${e.method} → ${switchTarget(e) || '?'} (${e.outcome})`), ...wording.map((l) => `page text: "${l}"`)];
+  ...requests.map((e) => `${e.method} → ${switchTarget(e) || '?'} (${e.outcome})`), ...wording.map((l) => `page text: "${l}"`)];
   const limitations = ['Checked after connecting and, where possible, after typing an amount; a warning shown only at confirmation would not be seen.', 'An application that also works on the wallet\'s network needs no warning.'];
   if (requests.some((e) => switchTarget(e) === target.chain_id)) return make('PASS', 'The application asked the wallet to switch to the target network.', { evidence, limitations });
   if (requests.length || wording.length) return make('PASS', 'The application reacted to the network (a switch request or a network warning was seen).', { evidence, limitations });
@@ -138,10 +138,12 @@ export function unbatchedReads({ rpc = [] }) {
   if (best.length < BURST.min_reads) return make('PASS', `No group of ${BURST.min_reads} or more single reads was sent together.`, { limitations });
   const methods = Object.entries(best.reduce((n, r) => ({ ...n, [r.method]: (n[r.method] || 0) + 1 }), {})).map(([m, n]) => `${m} ×${n}`);
   const monad = best[0].endpoint_chain_id === 143 || MONAD_PUBLIC_HOSTS.includes(hostOf(best[0]));
-  return { ...make('OBSERVATION', `${best.length} different read calls were sent separately within ${BURST.window_ms} ms to one endpoint.`, {
-    evidence: [`${urlOf(best[0])}: ${methods.join(', ')}`], limitations,
-    recommendation: `Consider a JSON-RPC batch, or Multicall3 (${MULTICALL3}) for the eth_call reads among them, and measure before and after. This is a possible improvement, not a measured defect.`
-  }), scope: monad ? 'monad' : 'general' };
+  return {
+    ...make('OBSERVATION', `${best.length} different read calls were sent separately within ${BURST.window_ms} ms to one endpoint.`, {
+      evidence: [`${urlOf(best[0])}: ${methods.join(', ')}`], limitations,
+      recommendation: `Consider a JSON-RPC batch, or Multicall3 (${MULTICALL3}) for the eth_call reads among them, and measure before and after. This is a possible improvement, not a measured defect.`
+    }), scope: monad ? 'monad' : 'general'
+  };
 }
 
 export function behaviourChecks(input) {

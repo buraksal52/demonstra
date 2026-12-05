@@ -16,7 +16,7 @@ Use fresh contexts for walletless, synthetic wallet, wrong-network and isolated 
 | WR-06 | Error Recovery | Induce rejection or read-only RPC failure in isolated contexts; inspect understandable error feedback and recovery options. Label injected evidence. |
 | WR-07 | Waiting & Feedback | Observe loading/disabled/status feedback during a controlled four-second delay; report only the observed window. |
 
-Supplementary observations: fee estimate wording and unsolicited wallet prompts. Evidence includes visible text, control state, screenshots, wallet timeline and scenario labels. No OCR-only ISSUE.
+Supplementary observations, reported with their own ids: `W3-06` fee estimate wording and `R-02` unsolicited wallet prompts. Wallet connection and network-switch results of the historical catalogue are not product checks. Evidence includes visible text, control state, screenshots, wallet timeline and scenario labels. No OCR-only ISSUE.
 
 ## RPC Efficiency
 

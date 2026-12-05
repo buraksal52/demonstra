@@ -1,0 +1,14 @@
+.mon-stage {position:relative; width: min(280px,100%); aspect-ratio: 495/570; margin:auto; isolation:isolate;}
+.mon-figure {position:absolute; bottom:0; left:0; width:100%; transform-origin:50% 96%;}
+.mon-coin {position:absolute; width:19%; aspect-ratio:1; right:0; top:48%; border:3px solid #181818; border-radius:50%; background:#C5F54A; color:#181818; display:grid; place-items:center; font:bold 12px monospace; opacity:0; z-index:2;}
+.mon-stage[data-state=idle] .mon-figure {animation:mon-breathe 3.2s ease-in-out infinite;}
+.mon-stage[data-state=feeding] .mon-figure {animation:mon-feed 1.8s ease-in-out both;}
+.mon-stage[data-state=feeding] .mon-coin {animation:mon-coin 1.8s ease-in-out both;}
+.mon-stage[data-state=exploring] .mon-figure {animation:mon-explore 2s ease-in-out infinite;}
+.mon-stage[data-state=victory] .mon-figure {animation:mon-victory 1.2s ease-in-out both;}
+@keyframes mon-breathe {0%,100%{transform:scale(1)}50%{transform:scale(1.018,.98)}}
+@keyframes mon-feed {0%,30%,100%{transform:scale(1)}42%,58%{transform:scale(1.035,.96)}50%,66%{transform:scale(.985,1.025)}80%{transform:scale(1.04,1.02)}}
+@keyframes mon-coin {0%{opacity:0;transform:translate(10%,15%)}12%,28%{opacity:1;transform:translate(0,0)}45%{opacity:1;transform:translate(-210%, -12%) scale(.4)}50%,100%{opacity:0;transform:translate(-210%,-12%) scale(0)}}
+@keyframes mon-explore {0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-3%) rotate(-5deg)}75%{transform:translateX(3%) rotate(5deg)}}
+@keyframes mon-victory {0%,100%{transform:translateY(0) scale(1)}15%,65%{transform:translateY(0) scale(1.08,.92)}35%{transform:translateY(-15%) scale(.96,1.04) rotate(-4deg)}82%{transform:translateY(-7%) rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){.mon-stage .mon-figure,.mon-stage .mon-coin{animation:none!important}.mon-coin{display:none}}

@@ -6,8 +6,8 @@ import { MULTICALL3 } from './multicall.mjs';
 
 const MONAD_IDS = Object.values(MONAD_CHAIN_IDS);
 
-const CALL_SOURCES = new Set(['rpc_call_target', 'multicall_target', 'wallet_transaction_target', 'wallet_calldata_target', 'observed_transaction_target', 'user_supplied']);
-const PRIORITY = ['user_supplied', 'wallet_transaction_target', 'multicall_target', 'rpc_call_target', 'observed_transaction_target', 'rpc_code_target'];
+const CALL_SOURCES = new Set(['rpc_call_target', 'wallet_call_target', 'multicall_target', 'wallet_transaction_target', 'wallet_calldata_target', 'observed_transaction_target', 'user_supplied']);
+const PRIORITY = ['user_supplied', 'wallet_transaction_target', 'multicall_target', 'rpc_call_target', 'wallet_call_target', 'observed_transaction_target', 'rpc_code_target'];
 
 /** Why an address may be spoken of as a Monad address. */
 function attribution(contract, observedChainId) {
@@ -61,8 +61,8 @@ export async function analyzeDiscoveredDapp({ observationReport, userInput = {},
   const rank = (contract) => (contract.address === MULTICALL3 ? PRIORITY.length : Math.min(...contract.evidence.map((item) => PRIORITY.indexOf(item.source)).filter((i) => i >= 0), PRIORITY.length));
   // Addresses seen only on endpoints of another chain are not read on Monad.
   const candidates = discovery.contracts.filter((c) => attribution(c, observed) !== 'other_chain').sort((a, b) => rank(a) - rank(b) || a.address.localeCompare(b.address)).slice(0, max_contracts);
-  if (!conflicts.length && !nonMonad && candidates.length) {
-    deep = await analyzeMonadContracts({ endpoint, scan_recent_blocks, targets: candidates.map((contract) => ({
+  if (!conflicts.length && !nonMonad) {
+    deep = await analyzeMonadContracts({ endpoint, scan_recent_blocks: candidates.length ? scan_recent_blocks : false, targets: candidates.map((contract) => ({
       id: contract.address,
       address: contract.address,
       role: contract.evidence.map((item) => item.source).join(','),
