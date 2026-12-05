@@ -3,6 +3,7 @@ import { api, ApiError } from '../api.ts';
 import { useJob, isTerminal } from '../useJob.ts';
 import { Link, navigate, RecordedNotice, Shell, Stepper } from '../ui.tsx';
 import { ReplayStage, type MonState } from './ReplayStage.tsx';
+import { FindingsTour, tourStops } from './FindingsTour.tsx';
 import type { Stage } from '../../../src/contract.ts';
 
 const STAGES: [Stage, string, string, string][] = [
@@ -113,11 +114,14 @@ export function Investigation({ id }: { id: string }) {
       )}
 
       <div className="grid" style={{ marginTop: 24, paddingBottom: 64 }}>
-        <section className="a-vp" aria-label="Investigation replay">
+        <div className="a-vp" style={{ display: 'grid', gap: 32, alignContent: 'start', minWidth: 0 }}>
+        {done && report && <FindingsTour key={id} jobId={id} stops={tourStops(report)} />}
+        <section aria-label="Investigation replay">
           <div className="row" style={{ marginBottom: 12 }}><h2 style={{ margin: 0 }}>Investigation Replay</h2></div>
           <ReplayStage jobId={id} url={job.request.url} replay={done ? replay : null} monState={monState}
             bubble={done ? 'All done! Your report is ready.' : fault ? fault.bubble : stage === 'exploring' && lastAction ? `Tried "${lastAction.slice(0, 30)}"` : (stage && BUBBLE[stage]) || 'Getting my gear ready…'} overlay={overlay} />
         </section>
+        </div>
 
         <aside className="a-side" aria-label="Investigation details" style={{ display: 'grid', gap: 16 }}>
           <section className="panel">

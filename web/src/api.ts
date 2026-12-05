@@ -22,6 +22,7 @@ export const api = {
   report: (id: string) => call<Report>(`/jobs/${encodeURIComponent(id)}/report`),
   replay: (id: string) => call<ReplayArtifact>(`/jobs/${encodeURIComponent(id)}/replay`),
   imageUrl: (id: string, image: string) => `/api/v1/jobs/${encodeURIComponent(id)}/replay/${encodeURIComponent(image)}`,
+  evidenceUrl: (id: string, image: string) => `/api/v1/jobs/${encodeURIComponent(id)}/evidence/${encodeURIComponent(image)}`,
   recorded: () => call<{ jobs: Job[] }>('/recorded'),
   eventsUrl: (id: string) => `/api/v1/jobs/${encodeURIComponent(id)}/events`,
 };

@@ -5,3 +5,5 @@ services:
     environment:
       DEMO_PUBLIC_ORIGIN: http://127.0.0.1:8787
       DEMO_TRUST_PROXY: "0"
+      # Set DEMO_NO_AUTH=1 to skip the password; honoured only with this loopback origin.
+      DEMO_NO_AUTH: ${DEMO_NO_AUTH:-0}

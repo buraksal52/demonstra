@@ -1,7 +1,7 @@
 // The report uses the reference layout while keeping checks, evidence and presentation separate.
 import { useJob, isTerminal } from '../useJob.ts';
 import { Link, RecordedNotice, Shell, Stepper } from '../ui.tsx';
-import type { ApiError } from '../api.ts';
+import { api, type ApiError } from '../api.ts';
 import type { BehaviourCheck, EvidenceEntry, MetricStatus, ModuleCheck, ProductModules, Recommendation, Report as ReportData, ReportMetric } from '../../../src/contract.ts';
 
 const STATUS_CLASS: Record<MetricStatus, string> = { PASS: 'success', ISSUE: 'warning', OBSERVATION: 'info', UNKNOWN: 'paper', NOT_APPLICABLE: 'paper', NOT_EVALUATED: 'paper' };
@@ -79,14 +79,14 @@ function ModuleCheckCard({ item, indices }: { item: ModuleCheck; indices: Map<st
   </article>;
 }
 
-function EvidenceRecord({ item, index }: { item: EvidenceEntry; index: number }) {
+function EvidenceRecord({ item, index, jobId }: { item: EvidenceEntry; index: number; jobId: string }) {
   const evidenceLabel = item.injected ? 'Injected evidence' : item.kind === 'direct' ? 'Direct evidence' : item.kind === 'inference' ? 'Inference' : 'Documentation';
   return <details className="evidence-record" id={`evidence-entry-${index}`} data-testid={`evidence-${index}`}>
     <summary><span className="mono">{item.ref}</span><span className="badge paper">{item.injected ? 'Injected scenario' : item.kind}</span></summary>
     <p>{item.summary}</p>
     <div className="row"><span className="badge paper">Scenario: {text(item.scenario)}</span><span className="badge paper">Source: {text(item.source)}</span><span className="badge paper">{evidenceLabel}</span></div>
     {item.data !== undefined && <pre className="evidence-data">{JSON.stringify(item.data, null, 2)}</pre>}
-    {item.image && <p className="mono muted">Screenshot artifact: {item.image}. Viewing evidence screenshots is not connected.</p>}
+    {item.image && <a href={api.evidenceUrl(jobId, item.image)} target="_blank" rel="noreferrer"><img loading="lazy" src={api.evidenceUrl(jobId, item.image)} alt={`Evidence screenshot ${item.image}`} style={{ display: 'block', maxWidth: '100%', border: '2px solid #181818', borderRadius: 4 }} /></a>}
   </details>;
 }
 
@@ -227,7 +227,7 @@ export function ReportBody({ report, replayError = null, replayLoading = false }
           ))}
           {measured === 0 && <p style={{ margin: 0 }}>No check produced measured evidence.</p>}
           <h3 style={{ marginTop: 24 }}>Evidence registry ({evidence.length})</h3>
-          {evidence.length ? evidence.map((item, index) => <EvidenceRecord item={item} index={index} key={item.ref} />)
+          {evidence.length ? evidence.map((item, index) => <EvidenceRecord item={item} index={index} jobId={report.job_id} key={item.ref} />)
             : <p style={{ margin: 0 }}>This report has no evidence registry entries.</p>}
         </article>
       </Section>

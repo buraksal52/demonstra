@@ -58,3 +58,9 @@ test('the API cannot be bound outside loopback', () => {
   assert.deepEqual(config.testAllowOrigins, []);
   assert.equal(config.testRpcEndpoint, null);
 });
+
+test('the password can be switched off only for a loopback origin', () => {
+  const env = (origin: string) => ({ DEMO_NO_AUTH: '1', DEMO_AUTH_PASSWORD: 'a-long-enough-password', DEMO_PUBLIC_ORIGIN: origin }) as NodeJS.ProcessEnv;
+  assert.equal(loadConfig({ host: '0.0.0.0' }, env('http://127.0.0.1:8787')).authPassword, null);
+  for (const origin of ['https://demo.example', 'http://127.0.0.1.evil.example']) assert.throws(() => loadConfig({ host: '0.0.0.0' }, env(origin)));
+});

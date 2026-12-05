@@ -119,6 +119,15 @@ export function buildServer(config: Config, options: { workerPath?: string; log?
     if (!IMAGE.test(image) || !existsSync(file)) return fail(reply, 404, 'image_not_found', 'no such image');
     return reply.type('image/png').send(createReadStream(file));
   });
+  app.get('/api/v1/jobs/:id/evidence/:image', async (request, reply) => {
+    const job = find(request, reply);
+    if (!job) return reply;
+    const { image } = request.params as { image: string };
+    const name = /^evidence-\d{3}\.png$/.test(image) ? image : null;
+    const file = name && join(store.dir(job.id), 'evidence', name);
+    if (job.status !== 'completed' || !file || !existsSync(file)) return fail(reply, 404, 'image_not_found', 'no such image');
+    return reply.type('image/png').send(createReadStream(file));
+  });
   app.get('/api/v1/jobs/:id/events', async (request, reply) => {
     const job = find(request, reply);
     if (!job) return reply;

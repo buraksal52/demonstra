@@ -47,7 +47,7 @@ const until = (page: Page, text: string) => page.waitForFunction((t) => document
 /** Finds the magenta fixture button in the pixels of the replay viewport, independently of the recorded box. */
 async function magentaBox(page: Page) {
   await page.evaluate(() => document.querySelectorAll<HTMLElement>('.walker,.hl').forEach((e) => { e.style.visibility = 'hidden'; }));
-  const png = (await page.locator('.vp').screenshot()).toString('base64');
+  const png = (await page.locator('[aria-label="Investigation replay"] .vp').screenshot()).toString('base64');
   await page.evaluate(() => document.querySelectorAll<HTMLElement>('.walker,.hl').forEach((e) => { e.style.visibility = ''; }));
   return page.evaluate(async (data) => {
     const image = new Image(); image.src = `data:image/png;base64,${data}`; await image.decode();
@@ -93,7 +93,13 @@ test('landing → setup → investigation → report, with Mon on the recorded t
   await page.waitForSelector('.tl.now');
   await shot(page, '03-investigating', false);
   await until(page, 'Report ready');
-  await page.waitForSelector('.vp img.capture');
+  await page.waitForSelector('[aria-label="Investigation replay"] .vp img.capture');
+  const tour = page.getByTestId('findings-tour');
+  assert.match(await tour.getByRole('status').innerText(), /^1 \/ \d+$/);
+  await page.waitForFunction(() => { const img = document.querySelector('[data-testid=findings-tour] img.capture') as HTMLImageElement | null; return !img || img.naturalWidth > 0; });
+  await shot(page, '03b-findings-tour', false);
+  await tour.getByRole('button', { name: 'Next finding' }).click();
+  assert.match(await tour.getByRole('status').innerText(), /^2 \/ /);
   assert.deepEqual(s.store.get(id)!.request, { url: `${s.fixtures.site}/`, applicationType: 'web3', networkFamily: 'unknown' });
 
   const states: string[] = await page.evaluate(() => [...(window as any).__monStates]);
@@ -104,7 +110,7 @@ test('landing → setup → investigation → report, with Mon on the recorded t
   // Replay and report belong to the same job.
   const replay = await (await fetch(`${base}/api/v1/jobs/${id}/replay`)).json() as any;
   assert.equal(replay.job_id, id);
-  assert.equal((await page.locator('.vp img.capture').getAttribute('src'))!.includes(id), true);
+  assert.equal((await page.locator('[aria-label="Investigation replay"] .vp img.capture').getAttribute('src'))!.includes(id), true);
 
   // Coordinate check at product level: the highlight must sit on the button as it appears in the pixels.
   await page.getByRole('button', { name: /Pause replay|Play replay/ }).click().catch(() => {});
@@ -117,7 +123,7 @@ test('landing → setup → investigation → report, with Mon on the recorded t
     await page.waitForTimeout(1200); // walker and highlight transitions
     const found = await magentaBox(page);
     assert.ok(found, 'button pixels not found');
-    const vp = (await page.locator('.vp').boundingBox())!;
+    const vp = (await page.locator('[aria-label="Investigation replay"] .vp').boundingBox())!;
     const box = (await page.getByTestId('target-box').boundingBox())!;
     const dx = box.x - vp.x + box.width / 2 - (found.x + found.width / 2);
     const dy = box.y - vp.y + box.height / 2 - (found.y + found.height / 2);
@@ -198,7 +204,7 @@ test('timeout and missing replay do not break the interface', { timeout: 200_000
   await submit(s.page, s.base, `${s.fixtures.site}/`);
   await until(s.page, 'Report ready');
   await s.page.waitForSelector('text=No replay for this investigation');
-  assert.equal(await s.page.locator('.vp img.capture').count(), 0);
+  assert.equal(await s.page.locator('[aria-label="Investigation replay"] .vp img.capture').count(), 0);
   await shot(s.page, '10-no-replay', false);
   await s.page.getByRole('link', { name: 'View Analysis Report' }).click();
   await s.page.waitForSelector('text=No replay was recorded');
