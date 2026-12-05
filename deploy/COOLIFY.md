@@ -14,7 +14,18 @@ sysctl kernel.apparmor_restrict_unprivileged_userns   # Ubuntu 23.10+: note the 
 
 - Firewall: allow only 22, 80, 443 from outside. Keep the Coolify dashboard (8000) off the public internet or restricted to your IP.
 - Add 2 GB swap for image builds (the container itself has swap disabled by `memswap_limit`).
-- If `apparmor_restrict_unprivileged_userns=1` and the sandbox fails to start in step 3, add an AppArmor profile granting `userns` or change the host setting knowingly. Do not turn the sandbox off.
+- With `apparmor_restrict_unprivileged_userns=1` (default on Ubuntu 24.04) the sandbox does not start under `apparmor=unconfined`. Install the narrow profile and set `DEMO_APPARMOR_PROFILE=demonstra`; do not change the sysctl or turn the sandbox off:
+  `cp deploy/apparmor-demonstra /etc/apparmor.d/demonstra && apparmor_parser -r /etc/apparmor.d/demonstra`
+
+## Private mode without Coolify or a domain
+
+In a checkout on the server, with `DEMO_AUTH_PASSWORD`, `DEMO_PUBLIC_ORIGIN=http://127.0.0.1:8787` and `DEMO_APPARMOR_PROFILE=demonstra` in `.env` (mode 600):
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+```
+
+Reach it from a workstation with `ssh -L 8787:127.0.0.1:8787 <user>@<server>`. Nothing listens on a public address.
 
 ## 2. Coolify resource
 
@@ -29,6 +40,7 @@ sysctl kernel.apparmor_restrict_unprivileged_userns   # Ubuntu 23.10+: note the 
 | `DEMO_PUBLIC_ORIGIN` | the exact `https://…` origin that will be used |
 | `DEMO_AUTH_USER` | optional, default `demonstra` |
 | `DEMO_TRUST_PROXY` | `1` |
+| `DEMO_APPARMOR_PROFILE` | `demonstra` on Ubuntu 23.10+ |
 
 Limits fixed in the compose file: 1 concurrent analysis, 3 queued, 240 s timeout, 20 stored jobs, 4 CPU, 4 GiB, 1024 processes.
 

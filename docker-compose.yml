@@ -37,7 +37,8 @@ services:
     cap_add: [NET_ADMIN, SETUID, SETGID, SETPCAP, KILL]
     security_opt:
       - seccomp=./deploy/seccomp.json
-      - apparmor=unconfined
+      # Ubuntu hosts that restrict user namespaces need the profile in deploy/apparmor-demonstra.
+      - apparmor=${DEMO_APPARMOR_PROFILE:-unconfined}
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }
