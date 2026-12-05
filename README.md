@@ -117,6 +117,7 @@ More detail: [docs/MEASUREMENT-STATUS.md](docs/MEASUREMENT-STATUS.md).
 ## Team
 
 Ömer Burak ŞAL: buraksal52
+
 Hale Sezin ÖZORMAN: seziyy
 
 ## License
