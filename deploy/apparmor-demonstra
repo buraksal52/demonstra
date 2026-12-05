@@ -1,0 +1,10 @@
+# Host profile for Ubuntu 23.10+ (kernel.apparmor_restrict_unprivileged_userns=1).
+# Same confinement as "unconfined", plus permission to create user namespaces, which the Chromium sandbox needs.
+# Install: cp deploy/apparmor-demonstra /etc/apparmor.d/demonstra && apparmor_parser -r /etc/apparmor.d/demonstra
+# Then set DEMO_APPARMOR_PROFILE=demonstra
+abi <abi/4.0>,
+include <tunables/global>
+
+profile demonstra flags=(unconfined) {
+  userns,
+}
