@@ -56,7 +56,12 @@ export function Investigation({ id }: { id: string }) {
     : stage === 'loading' || stage === 'observing' ? 'scrolling' : stage === 'wallet_probe' ? 'inspecting'
     : stage === 'exploring' ? (actions.length ? 'exploring' : 'scrolling') : stage === 'analyzing' || stage === 'replay' || stage === 'reporting' ? 'thinking' : 'idle';
   const lastAction = actions.at(-1)?.payload.label as string | undefined;
-  const overlay = done ? (noSteps ? { title: 'No replay for this investigation', text: 'No click with a usable capture was recorded. The report is still available.', busy: false } : null)
+  const expectedNoReplay = view.replayError?.code === 'replay_not_available' && report?.replay.available === false;
+  const overlay = done ? (view.replayLoading
+    ? { title: 'Loading recorded replay', text: 'The report can be opened while the replay is loading.', busy: true }
+    : view.replayError && !expectedNoReplay
+      ? { title: 'Replay unavailable', text: view.replayError.message, busy: false }
+      : noSteps ? { title: 'No replay for this investigation', text: replay ? 'No click with a usable capture was recorded. The report is still available.' : expectedNoReplay ? 'No replay was recorded for this investigation. The report is still available.' : 'The replay artifact was not returned. The report is still available.', busy: false } : null)
     : fault ? { title: 'No replay available', text: 'A replay is only produced when an investigation finishes.', busy: false }
     : { title: 'Waiting for the replay', text: 'Captures appear after the investigation finishes. This is not a live view.', busy: true };
   const observed = report?.chain_verification.observed_chain_id as number | null | undefined;
@@ -73,7 +78,7 @@ export function Investigation({ id }: { id: string }) {
   const tiles: [string, number | null, string][] = [
     ['Controls', report ? report.exploration.controls_found : controls ?? null, report ? 'found' : 'on first view'],
     ['Actions', report ? report.exploration.interactions : active || actions.length ? actions.length : null, 'recorded'],
-    ['Findings', report ? report.recommendations.length + (report.behaviour ?? []).filter((b) => b.status === 'ISSUE').length : null, report ? 'measured issues' : 'after analysis'],
+    ['Recommendations', report ? report.recommendations.length : null, report ? 'in the report' : 'after analysis'],
   ];
   return (
     <Shell {...shell}>

@@ -68,6 +68,16 @@ export function Setup() {
               <small>Up to five. They are shown in the report as supplied by you.</small>
             </label>
 
+            <div className="panel module-included" style={{ marginTop: 24 }}>
+              <div className="mono sec"><span>03 / ANALYSIS MODULES</span><span>ALL INCLUDED</span></div>
+              <div className="row" aria-label="Included analysis modules">
+                <span className="badge lime">Web2 Readiness</span>
+                <span className="badge purple">RPC Efficiency</span>
+                <span className="badge info">Monad Intelligence</span>
+              </div>
+              <p className="muted" style={{ margin: '12px 0 0', fontSize: 14 }}>Each investigation runs all three modules. Results depend on the evidence collected; missing checks stay unknown or not evaluated.</p>
+            </div>
+
             <div aria-live="polite">{problem && <div className="msg critical" role="alert"><span className="badge" style={{ background: '#F8F5EC' }}>{problem.title}</span><p>{problem.text}</p></div>}</div>
             <div className="row" style={{ marginTop: 40 }}><button className="btn btn-big" type="submit" disabled={sending}>{sending ? 'Sending…' : 'Release Mon!'}</button></div>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginTop: 20, maxWidth: 560 }}>

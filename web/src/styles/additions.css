@@ -26,6 +26,23 @@ th,td{border-bottom:1px solid #181818;padding:10px 12px;vertical-align:top}
 summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 .steps{display:flex;gap:8px;flex-wrap:wrap}
 .steps .step{flex:1 1 120px}
+.module-groups{display:grid;gap:32px;margin-top:24px}
+.module-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:12px}
+.module-heading h3{font-size:24px;margin:0}
+.module-heading p{margin:4px 0 0}
+.module-check{scroll-margin-top:20px}
+.evidence-links{overflow-wrap:anywhere}
+.evidence-record{border-top:1px solid #181818;padding:8px 0}
+.evidence-record:last-child{border-bottom:1px solid #181818}
+.evidence-record[open]{scroll-margin-top:16px}
+.evidence-record .row{margin:8px 0 12px}
+.evidence-data{max-height:360px;overflow:auto;padding:12px;border:1px solid #181818;border-radius:4px;background:#fff;color:#181818;font:12px/1.5 'IBM Plex Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.module-counts{margin-top:16px}
+@media(max-width:600px){
+  .module-heading{align-items:flex-start;flex-direction:column}
+  .module-counts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .module-counts .panel{padding:16px}
+}
 /* replay viewport */
 .vp img.capture{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .vp .hl{transition:left .6s ease-in-out,top .6s ease-in-out,width .6s ease-in-out,height .6s ease-in-out}

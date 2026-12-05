@@ -1,14 +1,19 @@
-// No mock-up exists for this screen. It is assembled only from design-system components,
-// in the order the design sources give: summary first, then the journey, then the evidence.
+// The report uses the reference layout while keeping checks, evidence and presentation separate.
 import { useJob, isTerminal } from '../useJob.ts';
 import { Link, RecordedNotice, Shell, Stepper } from '../ui.tsx';
-import type { BehaviourCheck, MetricStatus, Recommendation, Report as ReportData, ReportMetric } from '../../../src/contract.ts';
+import type { ApiError } from '../api.ts';
+import type { BehaviourCheck, EvidenceEntry, MetricStatus, ModuleCheck, ProductModules, Recommendation, Report as ReportData, ReportMetric } from '../../../src/contract.ts';
 
 const STATUS_CLASS: Record<MetricStatus, string> = { PASS: 'success', ISSUE: 'warning', OBSERVATION: 'info', UNKNOWN: 'paper', NOT_APPLICABLE: 'paper', NOT_EVALUATED: 'paper' };
 const STATUS_TEXT: Record<MetricStatus, string> = { PASS: 'Pass', ISSUE: 'Issue', OBSERVATION: 'Observation', UNKNOWN: 'Unknown', NOT_APPLICABLE: 'Not applicable', NOT_EVALUATED: 'Not evaluated' };
 const SEVERITY: Record<string, string> = { critical: 'critical', high: 'warning', medium: 'warning', low: 'info' };
 const SOURCE: Record<string, string> = { page_dom: 'page content', page_network: 'page network traffic', synthetic_wallet: 'synthetic wallet', not_collected: 'not collected', user_supplied: 'supplied by you', rpc_call_target: 'seen in page RPC calls', rpc_code_target: 'seen in page RPC calls', wallet_transaction_target: 'seen in a wallet request', wallet_calldata_target: 'seen in a wallet request', observed_transaction_target: 'seen in a transaction' };
 const text = (key: string) => key.replaceAll('_', ' ');
+const MODULES: { key: keyof ProductModules; title: string; description: string }[] = [
+  { key: 'web2_readiness', title: 'Web2 Readiness', description: 'Onboarding, language, recovery and user feedback.' },
+  { key: 'rpc_efficiency', title: 'RPC Efficiency', description: 'Observed application RPC requests, batching and polling.' },
+  { key: 'monad_intelligence', title: 'Monad Intelligence', description: 'Chain identity, contract evidence and read-only endpoint capabilities.' },
+];
 
 const Badge = ({ status }: { status: MetricStatus }) => <span className={`badge ${STATUS_CLASS[status]}`}>{STATUS_TEXT[status]}</span>;
 const Section = ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => <section id={id} className="section"><h2>{title}</h2>{children}</section>;
@@ -48,17 +53,59 @@ function Behaviour({ item }: { item: BehaviourCheck }) {
   );
 }
 
+function EvidenceLinks({ refs, indices }: { refs: string[]; indices: Map<string, number> }) {
+  if (!refs.length) return <span className="muted">No evidence reference is available.</span>;
+  return <span className="evidence-links">{refs.map((ref, i) => {
+    const index = indices.get(ref);
+    return <span key={`${ref}-${i}`}>{i > 0 ? ', ' : ''}{index === undefined
+      ? <span className="mono break">{ref} <span className="muted">(record unavailable)</span></span>
+      : <a className="mono break" href={`#evidence-entry-${index}`}>{ref}</a>}</span>;
+  })}</span>;
+}
+
+function ModuleCheckCard({ item, indices }: { item: ModuleCheck; indices: Map<string, number> }) {
+  return <article className={`panel module-check ${item.status === 'ISSUE' ? 'featured' : ''}`} data-testid={`module-check-${item.id}`}>
+    <div className="row"><span className={`badge ${STATUS_CLASS[item.status]}`}>{STATUS_TEXT[item.status]}</span>
+      {item.severity && <span className={`badge ${SEVERITY[item.severity] ?? 'info'}`}>{item.severity}</span>}
+      <span className="mono">{item.id}</span></div>
+    <h3 style={{ marginTop: 12 }}>{item.title}</h3>
+    <p>{item.summary}</p>
+    <p className="mono muted">Scenario: {text(item.scenario)}{item.legacy_ids.length ? ` · related checks: ${item.legacy_ids.join(', ')}` : ''}</p>
+    <p><strong>Evidence:</strong> <EvidenceLinks refs={item.evidence_refs} indices={indices} /></p>
+    {item.limitations.length > 0 && <details><summary>Measurement limitations ({item.limitations.length})</summary>
+      {item.limitations.map((line, index) => <p className="muted" key={`${index}-${line}`}>{line}</p>)}
+    </details>}
+    {Object.keys(item.details).length > 0 && <details><summary>Check details</summary><pre className="evidence-data">{JSON.stringify(item.details, null, 2)}</pre></details>}
+  </article>;
+}
+
+function EvidenceRecord({ item, index }: { item: EvidenceEntry; index: number }) {
+  const evidenceLabel = item.injected ? 'Injected evidence' : item.kind === 'direct' ? 'Direct evidence' : item.kind === 'inference' ? 'Inference' : 'Documentation';
+  return <details className="evidence-record" id={`evidence-entry-${index}`} data-testid={`evidence-${index}`}>
+    <summary><span className="mono">{item.ref}</span><span className="badge paper">{item.injected ? 'Injected scenario' : item.kind}</span></summary>
+    <p>{item.summary}</p>
+    <div className="row"><span className="badge paper">Scenario: {text(item.scenario)}</span><span className="badge paper">Source: {text(item.source)}</span><span className="badge paper">{evidenceLabel}</span></div>
+    {item.data !== undefined && <pre className="evidence-data">{JSON.stringify(item.data, null, 2)}</pre>}
+    {item.image && <p className="mono muted">Screenshot artifact: {item.image}. Viewing evidence screenshots is not connected.</p>}
+  </details>;
+}
+
 const impactDetail = (impact: Record<string, unknown>) => Object.entries(impact).filter(([key]) => key !== 'type').map(([key, value]) => `${text(key)}: ${String(value)}`).join(' · ');
 
-export function ReportBody({ report }: { report: ReportData }) {
+export function ReportBody({ report, replayError = null, replayLoading = false }: { report: ReportData; replayError?: ApiError | null; replayLoading?: boolean }) {
   const all = [...report.web3.metrics, ...report.monad.metrics];
   const metrics = all.filter((m) => m.status !== 'NOT_EVALUATED');
   const notEvaluated = all.filter((m) => m.status === 'NOT_EVALUATED');
   const behaviour = report.behaviour ?? []; // older recorded runs have none
+  const evidence = report.evidence ?? [];
+  const evidenceIndices = new Map<string, number>(evidence.map((item, index) => [item.ref, index] as const));
+  const modules = MODULES.map((module) => ({ ...module, checks: report.modules?.[module.key]?.checks ?? [] }));
+  const moduleChecks = modules.flatMap((module) => module.checks);
+  const modulesAvailable = report.modules !== undefined;
   const count = (status: MetricStatus) => metrics.filter((m) => m.status === status).length;
   const measured = count('PASS') + count('ISSUE') + count('OBSERVATION');
-  const web3Findings = report.recommendations.filter((r) => r.metric_id.startsWith('W3'));
-  const monadFindings = report.recommendations.filter((r) => !r.metric_id.startsWith('W3'));
+  const web3Findings = report.recommendations.filter((r) => /^(W3|WR)-/.test(r.metric_id));
+  const monadFindings = report.recommendations.filter((r) => /^(MI|M)-/.test(r.metric_id));
   const chain = report.chain_verification as { observed_chain_id: number | null; user_chain_id: number | null; rpc_chain_id: number | null; rpc_status: string; monad_scope: string; conflicts: string[] };
   const reads = report.chain_reads as { endpoint?: string; contracts?: { address: string; is_contract: boolean | null; code_bytes: number | null }[] } | null;
   const value = (v: unknown) => v === null || v === undefined ? 'Not available' : String(v);
@@ -66,7 +113,7 @@ export function ReportBody({ report }: { report: ReportData }) {
   return (
     <>
       <nav aria-label="Report sections" className="row" style={{ gap: 4, marginTop: 16 }}>
-        {[['web3', 'Web3 usability'], ['monad', 'Monad technical'], ['behaviour', 'Wallet and RPC'], ['recommendations', 'Recommendations'], ['coverage', 'Coverage'], ['evidence', 'Evidence'], ['contracts', 'Addresses'], ['limits', 'Limitations']].map(([id, name]) => <a className="nav-link" href={`#${id}`} key={id}>{name}</a>)}
+        {[['modules', 'Modules'], ['journey', 'Journey'], ['web3', 'Web3 usability'], ['monad', 'Monad technical'], ['behaviour', 'Wallet and RPC'], ['recommendations', 'Recommendations'], ['coverage', 'Coverage'], ['evidence', 'Evidence'], ['contracts', 'Addresses'], ['limits', 'Limitations']].map(([id, name]) => <a className="nav-link" href={`#${id}`} key={id}>{name}</a>)}
       </nav>
 
       <div className="panel featured purple" style={{ marginTop: 16 }}>
@@ -85,6 +132,23 @@ export function ReportBody({ report }: { report: ReportData }) {
         <article className="panel"><h3>Not evaluated</h3><div className="metric">{notEvaluated.length}</div><span className="mono">missing evidence stays visible</span></article>
       </div>
 
+      <Section id="modules" title="Analysis modules">
+        {!modulesAvailable ? <div className="panel" role="note"><p style={{ margin: 0 }}>Module-level checks are not available in this report.</p></div> : <>
+          <div className="metrics module-counts">
+            {(['ISSUE', 'OBSERVATION', 'UNKNOWN', 'NOT_EVALUATED', 'NOT_APPLICABLE', 'PASS'] as MetricStatus[]).map((status) => <article className="panel" key={status}>
+              <h3>{STATUS_TEXT[status]}</h3><div className="metric">{moduleChecks.filter((check) => check.status === status).length}</div><span className="mono">module checks</span>
+            </article>)}
+          </div>
+          <div className="module-groups">
+            {modules.map((module) => <section className="module-group" key={module.key}>
+              <div className="module-heading"><div><h3>{module.title}</h3><p className="muted">{module.description}</p></div><span className="badge paper">{module.checks.length} checks</span></div>
+              {module.checks.length ? <div className="cards">{module.checks.map((check) => <ModuleCheckCard item={check} indices={evidenceIndices} key={check.id} />)}</div>
+                : <div className="panel"><p style={{ margin: 0 }}>No checks are available for this module in this report.</p></div>}
+            </section>)}
+          </div>
+        </>}
+      </Section>
+
       <Section id="journey" title="Observed journey">
         <div className="panel">
           <div className="steps">
@@ -94,7 +158,11 @@ export function ReportBody({ report }: { report: ReportData }) {
           </div>
           <p style={{ marginTop: 16 }}>{Object.entries(report.exploration.outcomes).map(([outcome, n]) => <span className="badge paper" key={outcome} style={{ marginRight: 8 }}>{outcome}: {n}</span>)}</p>
           {report.replay.available
-            ? <Link className="btn secondary" to={`/jobs/${report.job_id}`}>Watch Mon’s replay ({report.replay.steps} steps)</Link>
+            ? replayLoading
+              ? <span className="mono" role="status">Loading recorded replay…</span>
+              : replayError
+              ? <div className="msg warning" role="status"><p>Replay unavailable: {replayError.message}</p><Link className="btn secondary" to={`/jobs/${report.job_id}`}>Open investigation</Link></div>
+              : <Link className="btn secondary" to={`/jobs/${report.job_id}`}>Watch Mon’s replay ({report.replay.steps} steps)</Link>
             : <p style={{ margin: 0 }}>No replay was recorded for this investigation.</p>}
         </div>
       </Section>
@@ -158,6 +226,9 @@ export function ReportBody({ report }: { report: ReportData }) {
               {m.evidence_refs.map((ref) => <p className="mono break" key={ref}>{ref}</p>)}<p className="mono break">{JSON.stringify(m.details)}</p></details>
           ))}
           {measured === 0 && <p style={{ margin: 0 }}>No check produced measured evidence.</p>}
+          <h3 style={{ marginTop: 24 }}>Evidence registry ({evidence.length})</h3>
+          {evidence.length ? evidence.map((item, index) => <EvidenceRecord item={item} index={index} key={item.ref} />)
+            : <p style={{ margin: 0 }}>This report has no evidence registry entries.</p>}
         </article>
       </Section>
 
@@ -191,7 +262,7 @@ export function Report({ id }: { id: string }) {
       <div style={{ paddingTop: 24 }}><Stepper current={3} /></div>
       <RecordedNotice source={view.job?.source} />
       {state ? <div className="panel" role="status" style={{ margin: '24px 0' }}><h3>{state.title}</h3><p>{state.text}</p><Link className="btn secondary" to={`/jobs/${id}`}>Back to the investigation</Link></div>
-        : <ReportBody report={view.report!} />}
+        : <ReportBody report={view.report!} replayError={view.replayError} replayLoading={view.replayLoading} />}
       <div className="row" style={{ padding: '32px 0 64px' }}><Link className="btn" to="/setup">Investigate another dApp →</Link></div>
     </Shell>
   );

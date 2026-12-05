@@ -13,6 +13,7 @@ export function Landing() {
         <span className="mono">DETERMINISTIC DAPP EXPLORATION</span>
         <nav aria-label="Page sections" className="row" style={{ gap: 8 }}>
           <a className="nav-link" href="#how">How it works</a>
+          <a className="nav-link" href="#modules">Modules</a>
           <a className="nav-link" href="#report">Sample report</a>
           <Link className="btn" to="/setup">Deploy Mon →</Link>
         </nav>
@@ -40,8 +41,17 @@ export function Landing() {
           <article className="panel"><span className="badge lime">STEP 3</span><h3 style={{ marginTop: 12 }}>Read the report</h3><p>Start with the summary, follow the observed journey, then check the evidence behind each finding.</p><span className="mono">SUMMARY → JOURNEY → EVIDENCE</span></article>
         </div>
       </section>
+      <section id="modules" style={section}>
+        <h2>02 / Three analysis modules</h2>
+        <div style={grid(280)}>
+          <article className="panel"><span className="badge lime">WEB2 READINESS</span><h3 style={{ marginTop: 12 }}>Usability and recovery</h3><p>Checks observable onboarding, terminology, network handling, recovery and feedback.</p></article>
+          <article className="panel"><span className="badge purple">RPC EFFICIENCY</span><h3 style={{ marginTop: 12 }}>Application RPC behaviour</h3><p>Measures eligible requests, duplication, batching and idle polling from the page.</p></article>
+          <article className="panel"><span className="badge info">MONAD INTELLIGENCE</span><h3 style={{ marginTop: 12 }}>Chain and contract evidence</h3><p>Separates page observations, supplied hints and bounded read-only Monad RPC results.</p></article>
+        </div>
+        <p className="mono muted" style={{ marginTop: 12 }}>All three modules run for each investigation. Missing evidence remains unknown or not evaluated.</p>
+      </section>
       <section id="report" style={section}>
-        <div className="row"><h2 style={{ margin: 0 }}>02 / What a report looks like</h2><span className="badge info">DEMO DATA</span></div>
+        <div className="row"><h2 style={{ margin: 0 }}>03 / What a report looks like</h2><span className="badge info">DEMO DATA</span></div>
         <p className="muted" style={{ marginTop: 12 }}>Illustrative example. These values are not from a real scan.</p>
         <article className="panel" style={{ marginTop: 16 }}>
           <h3>Journey map</h3>
@@ -58,7 +68,7 @@ export function Landing() {
         </div>
       </section>
       <section style={{ padding: '48px 0' }}>
-        <h2>02 / Honest by design</h2>
+        <h2>04 / Honest by design</h2>
         <div style={grid(280)}>
           <article className="panel"><h3>No invented numbers</h3><p>No made-up drop-off, scores or completion percentages. When a duration is unknown, the progress bar says so.</p></article>
           <article className="panel"><h3>Evidence first</h3><p>A finding without evidence is not a finding. Each one points back to what Mon observed.</p></article>
