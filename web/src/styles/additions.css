@@ -63,3 +63,12 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
   .walker img,.mon-stage .mon-figure{animation:none!important}
   .ind::before{animation:none!important;left:32%}
 }
+
+/* Ticklish Mon (landing page) */
+.mon-stage.tickle{display:block;border:0;background:none;padding:0;cursor:pointer;font:inherit;touch-action:manipulation}
+.mon-stage.tickle>span{position:absolute;inset:0;transform-origin:50% 96%}
+.mon-stage.tickle.on .mon-figure{animation:mon-tickle .42s ease-in-out infinite}
+.mon-stage.tickle .tickle-jump{animation:mon-victory .9s ease-in-out both}
+@keyframes mon-tickle{0%,100%{transform:rotate(0) scale(1)}20%{transform:rotate(-6deg) scale(1.05,.94)}45%{transform:rotate(5deg) scale(.96,1.05)}70%{transform:rotate(-4deg) scale(1.04,.96)}}
+@media(prefers-reduced-motion:reduce){.mon-stage.tickle.on .mon-figure,.mon-stage.tickle .tickle-jump{animation:none!important}}
+.mon-stage.tickle *{pointer-events:none}

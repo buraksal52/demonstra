@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link, MON } from '../ui.tsx';
+import { TicklishMon } from './TicklishMon.tsx';
 
 const grid = (min: number) => ({ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${min}px), 1fr))`, gap: 16, marginTop: 16 });
 const section = { padding: '48px 0', scrollMarginTop: 20 };
@@ -30,7 +31,7 @@ export function Landing() {
           <p className="mono muted" style={{ marginTop: 24 }}>Local preview. Uses no real funds and signs no transactions.</p>
         </div>
         <div style={{ flex: '0 1 340px', minWidth: 0, width: '100%' }}>
-          <div className="mon-stage" data-state="idle" style={{ width: 'min(320px, 100%)' }}><img className="mon-figure" src={MON} alt="Mon, the Demonstra mascot" /></div>
+          <TicklishMon />
         </div>
       </section>
       <section id="how" style={section}>
