@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 495 534" role="img" aria-labelledby="title">
+<title id="title">Mon — Demonstra mascot v1</title>
+<g stroke="#181818" stroke-width="13" stroke-linejoin="round" stroke-linecap="round">
+<path id="body" fill="#200052" d="M103 162 L108 59 Q108 43 123 51 L204 106 L245 103 L280 33 Q288 18 299 34 Q334 83 356 151 L444 213 Q457 224 444 237 L406 267 Q451 297 470 354 Q486 405 459 420 Q440 434 411 419 L398 471 Q421 505 388 510 L306 510 Q277 510 273 470 L231 470 Q226 508 200 510 L112 510 Q84 509 97 486 L91 420 Q58 439 33 420 Q10 405 20 368 Q30 311 83 267 L26 237 Q14 229 27 217 Z"/>
+<path id="arms" fill="none" d="M83 267 Q44 296 28 351 M104 335 Q83 359 91 420 M66 405 L65 422 M398 265 Q446 297 465 346 M392 330 Q414 359 408 420 M430 402 L424 423" stroke-width="9"/>
+<path id="belly-line" fill="none" d="M157 453 Q239 483 338 454" stroke-width="10"/>
+<g id="eyes" fill="#F8F5EC" stroke-width="14">
+<path d="M136 175 L237 214 Q223 255 186 258 Q138 257 129 216 Q125 191 136 175 Z"/>
+<path d="M257 214 L347 174 Q360 195 355 219 Q348 256 308 258 Q274 258 257 214 Z"/>
+</g>
+<g fill="#181818" stroke="none"><path d="M172 188 L212 204 Q220 230 199 236 Q175 235 174 213 Z"/><path d="M282 205 L317 189 Q326 215 310 231 Q287 239 282 215 Z"/></g>
+<path id="brows" fill="none" d="M129 169 L245 214 L354 165" stroke-width="16"/>
+<path id="mouth" fill="#181818" d="M176 267 Q242 280 319 266 L304 291 Q294 302 248 301 Q196 300 187 285 Z" stroke-width="8"/>
+<path fill="#F8F5EC" stroke="none" d="M180 269 L200 271 L191 288 Z M292 271 L314 268 L303 286 Z"/>
+</g>
+<path id="emblem" fill="#F8F5EC" fill-rule="evenodd" d="M233 330 Q251 314 269 330 L301 360 Q318 376 302 394 L271 423 Q253 439 235 423 L203 393 Q187 377 203 360 Z M244 350 L223 371 Q218 377 224 383 L245 403 Q252 410 259 403 L280 383 Q286 377 280 371 L259 350 Q252 344 244 350 Z"/>
+</svg>

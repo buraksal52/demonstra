@@ -1,0 +1,44 @@
+# Coolify: build from the repository root. See docs/SECURITY.md before exposing the service.
+# No port is published here; the reverse proxy reaches the service on 8787 once a domain is assigned.
+services:
+  demonstra:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    platform: linux/amd64
+    image: demonstra:local
+    init: true
+    restart: unless-stopped
+    environment:
+      DEMO_AUTH_USER: ${DEMO_AUTH_USER:-demonstra}
+      DEMO_AUTH_PASSWORD: ${DEMO_AUTH_PASSWORD:?set a password of at least 16 characters}
+      DEMO_PUBLIC_ORIGIN: ${DEMO_PUBLIC_ORIGIN:?set the https origin users will use}
+      DEMO_TRUST_PROXY: ${DEMO_TRUST_PROXY:-1}
+      DEMO_MAX_CONCURRENT: "1"
+      DEMO_MAX_QUEUED: "3"
+      DEMO_MAX_STORED_JOBS: "20"
+      DEMO_JOB_TIMEOUT_MS: "240000"
+      DEMO_JOBS_PER_10_MINUTES: ${DEMO_JOBS_PER_10_MINUTES:-6}
+    expose: ["8787"]
+    volumes: ["demonstra-data:/data"]
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+      - /run:size=16m
+    shm_size: 1gb
+    cpus: 3.5
+    mem_limit: 4g
+    memswap_limit: 4g
+    pids_limit: 1024
+    cap_drop: [ALL]
+    # For the entrypoint (firewall, drop to pwuser) and for init to forward stop signals (KILL). The service itself holds none.
+    cap_add: [NET_ADMIN, SETUID, SETGID, SETPCAP, KILL]
+    security_opt:
+      - seccomp=./deploy/seccomp.json
+      - apparmor=unconfined
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+volumes:
+  demonstra-data:

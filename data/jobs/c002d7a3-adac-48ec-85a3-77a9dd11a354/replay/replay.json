@@ -1,0 +1,96 @@
+{
+  "schema_version": "demonstra.replay.v1",
+  "job_id": "c002d7a3-adac-48ec-85a3-77a9dd11a354",
+  "recorded_not_live": true,
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "device_scale_factor": 2,
+  "steps": [
+    {
+      "order": 1,
+      "label": "Menu",
+      "outcome": "effect",
+      "image": "step-001.png",
+      "sha256": "4010197a31fca2745f635ed04148b143877edf04dc2381f11d10ceb54384322c",
+      "bbox": {
+        "x": 151.4375,
+        "y": 113.875,
+        "w": 90,
+        "h": 30
+      },
+      "normalized_bbox": {
+        "x": 0.118310546875,
+        "y": 0.14234375,
+        "w": 0.0703125,
+        "h": 0.0375
+      },
+      "state_before": "48b0f599c5",
+      "state_after": "f471291fa5"
+    },
+    {
+      "order": 2,
+      "label": "Menu",
+      "outcome": "effect",
+      "image": "step-002.png",
+      "sha256": "e9a4fe1d2ebbbea0960914c03ace65b7ed7a319acfe55197ebe725fe0a069caa",
+      "bbox": {
+        "x": 151.4375,
+        "y": 113.875,
+        "w": 90,
+        "h": 30
+      },
+      "normalized_bbox": {
+        "x": 0.118310546875,
+        "y": 0.14234375,
+        "w": 0.0703125,
+        "h": 0.0375
+      },
+      "state_before": "f471291fa5",
+      "state_after": "48b0f599c5"
+    },
+    {
+      "order": 3,
+      "label": "Settings",
+      "outcome": "effect",
+      "image": "step-003.png",
+      "sha256": "2688c77d399688cb5a356821fc2e0ebf4951beb2b58597787a8b1591b3c6e8f3",
+      "bbox": {
+        "x": 281.4375,
+        "y": 118.375,
+        "w": 64.171875,
+        "h": 21
+      },
+      "normalized_bbox": {
+        "x": 0.219873046875,
+        "y": 0.14796875,
+        "w": 0.05013427734375,
+        "h": 0.02625
+      },
+      "state_before": "48b0f599c5",
+      "state_after": "f471291fa5"
+    },
+    {
+      "order": 4,
+      "label": "Settings",
+      "outcome": "no-effect",
+      "image": "step-004.png",
+      "sha256": "deffe93ed1d36c820ec0d509d82ef4ab97df195075861d8ad2fa5ff624a182de",
+      "bbox": {
+        "x": 281.4375,
+        "y": 118.375,
+        "w": 64.171875,
+        "h": 21
+      },
+      "normalized_bbox": {
+        "x": 0.219873046875,
+        "y": 0.14796875,
+        "w": 0.05013427734375,
+        "h": 0.02625
+      },
+      "state_before": "f471291fa5",
+      "state_after": "f471291fa5"
+    }
+  ]
+}

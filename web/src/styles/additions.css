@@ -1,0 +1,48 @@
+/* Additions needed by the product. They use only existing tokens and component looks.
+   Anything the design sources did not specify is listed in demo/docs/DECISIONS.md. */
+.page{min-height:100vh}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4cqw,32px)}
+.topbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;padding:16px 0;border-bottom:2px solid #181818}
+.bottombar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;padding:24px 0 32px;border-top:2px solid #181818}
+.brand{font-weight:700;font-size:24px;letter-spacing:-.05em;text-decoration:none}
+button.btn{font:700 16px/1.5 'Space Grotesk',Arial,sans-serif;cursor:pointer}
+button.btn-big{font-size:20px}
+.btn:disabled{opacity:.55;box-shadow:none;cursor:not-allowed;transform:none}
+.paper{background:#F8F5EC}
+.field{display:grid;gap:6px;font-weight:600;min-width:0;align-content:start}
+.field input,.field select,.field textarea{min-height:44px;width:100%;border:2px solid #181818;border-radius:4px;padding:8px 12px;background:#fff;color:#181818;font:400 15px/1.5 'IBM Plex Mono',monospace}
+.field small{font-weight:400;color:#505050;font-size:13px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px}
+.stack{display:grid;gap:16px}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.section{padding:48px 0 0;scroll-margin-top:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:16px}
+.metric{font-size:48px;line-height:1;font-weight:700;letter-spacing:-.04em}
+.metric.na{font-size:22px;line-height:1.5;letter-spacing:0}
+table{border-collapse:collapse;width:100%;text-align:left}
+th,td{border-bottom:1px solid #181818;padding:10px 12px;vertical-align:top}
+.break{overflow-wrap:anywhere}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.steps{display:flex;gap:8px;flex-wrap:wrap}
+.steps .step{flex:1 1 120px}
+/* replay viewport */
+.vp img.capture{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.vp .hl{transition:left .6s ease-in-out,top .6s ease-in-out,width .6s ease-in-out,height .6s ease-in-out}
+.hl-tag.above{top:auto;bottom:100%;margin:0 0 10px}
+.hl-tag.right{left:auto;right:-3px}
+.walker{pointer-events:none;width:clamp(64px,12cqw,130px)}
+.walker img{display:block;width:100%;height:auto;transform-origin:50% 96%}
+.walker[data-state=thinking] img{animation:mon-think 2.4s ease-in-out infinite}
+.walker[data-state=scrolling] img{animation:mon-scroll 1.6s ease-in-out infinite}
+.walker[data-state=inspecting] img{animation:mon-inspect 1.8s ease-in-out infinite}
+@keyframes mon-think{0%,100%{transform:rotate(0)}35%{transform:rotate(-7deg)}65%{transform:rotate(-7deg) translateY(-2%)}}
+@keyframes mon-scroll{0%,100%{transform:translateY(0)}50%{transform:translateY(-12%)}}
+@keyframes mon-inspect{0%,100%{transform:scale(1)}50%{transform:scale(1.06) rotate(3deg)}}
+.mon-stage[data-state=exploring] .mon-figure{animation:mon-explore 2s ease-in-out infinite}
+.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .walker img,.mon-stage .mon-figure{animation:none!important}
+  .ind::before{animation:none!important;left:32%}
+}

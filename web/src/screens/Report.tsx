@@ -1,0 +1,198 @@
+// No mock-up exists for this screen. It is assembled only from design-system components,
+// in the order the design sources give: summary first, then the journey, then the evidence.
+import { useJob, isTerminal } from '../useJob.ts';
+import { Link, RecordedNotice, Shell, Stepper } from '../ui.tsx';
+import type { BehaviourCheck, MetricStatus, Recommendation, Report as ReportData, ReportMetric } from '../../../src/contract.ts';
+
+const STATUS_CLASS: Record<MetricStatus, string> = { PASS: 'success', ISSUE: 'warning', OBSERVATION: 'info', UNKNOWN: 'paper', NOT_APPLICABLE: 'paper', NOT_EVALUATED: 'paper' };
+const STATUS_TEXT: Record<MetricStatus, string> = { PASS: 'Pass', ISSUE: 'Issue', OBSERVATION: 'Observation', UNKNOWN: 'Unknown', NOT_APPLICABLE: 'Not applicable', NOT_EVALUATED: 'Not evaluated' };
+const SEVERITY: Record<string, string> = { critical: 'critical', high: 'warning', medium: 'warning', low: 'info' };
+const SOURCE: Record<string, string> = { page_dom: 'page content', page_network: 'page network traffic', synthetic_wallet: 'synthetic wallet', not_collected: 'not collected', user_supplied: 'supplied by you', rpc_call_target: 'seen in page RPC calls', rpc_code_target: 'seen in page RPC calls', wallet_transaction_target: 'seen in a wallet request', wallet_calldata_target: 'seen in a wallet request', observed_transaction_target: 'seen in a transaction' };
+const text = (key: string) => key.replaceAll('_', ' ');
+
+const Badge = ({ status }: { status: MetricStatus }) => <span className={`badge ${STATUS_CLASS[status]}`}>{STATUS_TEXT[status]}</span>;
+const Section = ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => <section id={id} className="section"><h2>{title}</h2>{children}</section>;
+
+function Finding({ item }: { item: Recommendation }) {
+  return (
+    <article className="panel featured">
+      <div className="row"><span className={`badge ${SEVERITY[item.severity] ?? 'info'}`}>{item.severity}</span><span className="mono">{item.metric_id} · {item.origin === 'chain_read' ? 'chain read' : 'page observation'}</span></div>
+      <h3 style={{ marginTop: 12 }}>{item.what}</h3>
+      <p><strong>Where:</strong> <span className="break">{item.where}</span></p>
+      <p><strong>Why it matters:</strong> {item.why}</p>
+      <details><summary>Inspect evidence</summary>
+        {item.evidence_refs.map((ref) => <p className="mono break" key={ref}>{ref}</p>)}
+        {item.limitations.map((line) => <p className="muted" key={line} style={{ fontSize: 14 }}>{line}</p>)}
+      </details>
+    </article>
+  );
+}
+
+function NoFindings({ metrics, what }: { metrics: ReportMetric[]; what: string }) {
+  const unknown = metrics.filter((m) => m.status === 'UNKNOWN').length, skipped = metrics.filter((m) => m.status === 'NOT_APPLICABLE').length;
+  return <div className="panel"><h3>No {what} issue was measured</h3><p style={{ margin: 0 }}>This is not a pass. {unknown} of {metrics.length} checks are unknown{skipped ? ` and ${skipped} are not applicable` : ''}.</p></div>;
+}
+
+function Behaviour({ item }: { item: BehaviourCheck }) {
+  return (
+    <article className={`panel ${item.status === 'ISSUE' ? 'featured' : ''}`} data-testid={`behaviour-${item.id}`}>
+      <div className="row"><span className={`badge ${STATUS_CLASS[item.status]}`}>{STATUS_TEXT[item.status]}</span><span className={`badge ${item.scope === 'monad' ? 'purple' : 'paper'}`}>{item.scope === 'monad' ? 'Monad' : 'Any chain'}</span></div>
+      <h3 style={{ marginTop: 12 }}>{item.title}</h3>
+      <p>{item.summary}</p>
+      {item.recommendation && <p><strong>{item.status === 'ISSUE' ? 'Suggested fix' : 'To consider'}:</strong> {item.recommendation}</p>}
+      <details><summary>Inspect evidence</summary>
+        {item.evidence.map((line) => <p className="mono break" key={line}>{line}</p>)}
+        {item.limitations.map((line) => <p className="muted" key={line} style={{ fontSize: 14 }}>{line}</p>)}
+      </details>
+    </article>
+  );
+}
+
+const impactDetail = (impact: Record<string, unknown>) => Object.entries(impact).filter(([key]) => key !== 'type').map(([key, value]) => `${text(key)}: ${String(value)}`).join(' · ');
+
+export function ReportBody({ report }: { report: ReportData }) {
+  const all = [...report.web3.metrics, ...report.monad.metrics];
+  const metrics = all.filter((m) => m.status !== 'NOT_EVALUATED');
+  const notEvaluated = all.filter((m) => m.status === 'NOT_EVALUATED');
+  const behaviour = report.behaviour ?? []; // older recorded runs have none
+  const count = (status: MetricStatus) => metrics.filter((m) => m.status === status).length;
+  const measured = count('PASS') + count('ISSUE') + count('OBSERVATION');
+  const web3Findings = report.recommendations.filter((r) => r.metric_id.startsWith('W3'));
+  const monadFindings = report.recommendations.filter((r) => !r.metric_id.startsWith('W3'));
+  const chain = report.chain_verification as { observed_chain_id: number | null; user_chain_id: number | null; rpc_chain_id: number | null; rpc_status: string; monad_scope: string; conflicts: string[] };
+  const reads = report.chain_reads as { endpoint?: string; contracts?: { address: string; is_contract: boolean | null; code_bytes: number | null }[] } | null;
+  const value = (v: unknown) => v === null || v === undefined ? 'Not available' : String(v);
+
+  return (
+    <>
+      <nav aria-label="Report sections" className="row" style={{ gap: 4, marginTop: 16 }}>
+        {[['web3', 'Web3 usability'], ['monad', 'Monad technical'], ['behaviour', 'Wallet and RPC'], ['recommendations', 'Recommendations'], ['coverage', 'Coverage'], ['evidence', 'Evidence'], ['contracts', 'Addresses'], ['limits', 'Limitations']].map(([id, name]) => <a className="nav-link" href={`#${id}`} key={id}>{name}</a>)}
+      </nav>
+
+      <div className="panel featured purple" style={{ marginTop: 16 }}>
+        <span className="mono">ANALYSIS REPORT</span>
+        <h2 className="break" style={{ marginTop: 4 }}>{report.target.title || report.target.requested_url}</h2>
+        <p className="mono break">{report.target.final_url}</p>
+        <div className="row">
+          <span className="badge paper">Product acceptance: not assessed</span>
+        </div>
+      </div>
+
+      <div className="metrics" style={{ marginTop: 16 }}>
+        <article className="panel"><h3>Measured metrics</h3><div className="metric">{measured}<small style={{ fontSize: 20 }}>/{metrics.length}</small></div></article>
+        <article className="panel"><h3>Checks with issues</h3><div className="metric">{count('ISSUE')}</div><span className="mono">chain reads are listed separately</span></article>
+        <article className="panel"><h3>Unknown</h3><div className="metric">{count('UNKNOWN')}</div><span className="mono">neither pass nor fail</span></article>
+        <article className="panel"><h3>Not evaluated</h3><div className="metric">{notEvaluated.length}</div><span className="mono">missing evidence stays visible</span></article>
+      </div>
+
+      <Section id="journey" title="Observed journey">
+        <div className="panel">
+          <div className="steps">
+            <div className="step">{report.exploration.controls_found} controls found</div>
+            <div className="step">{report.exploration.interactions} actions</div>
+            <div className="step">{report.exploration.unique_states} distinct states</div>
+          </div>
+          <p style={{ marginTop: 16 }}>{Object.entries(report.exploration.outcomes).map(([outcome, n]) => <span className="badge paper" key={outcome} style={{ marginRight: 8 }}>{outcome}: {n}</span>)}</p>
+          {report.replay.available
+            ? <Link className="btn secondary" to={`/jobs/${report.job_id}`}>Watch Mon’s replay ({report.replay.steps} steps)</Link>
+            : <p style={{ margin: 0 }}>No replay was recorded for this investigation.</p>}
+        </div>
+      </Section>
+
+      <Section id="web3" title="01 / Web3 usability findings">
+        {web3Findings.length ? <div className="cards">{web3Findings.map((item) => <Finding item={item} key={item.id} />)}</div> : <NoFindings metrics={report.web3.metrics} what="Web3 usability" />}
+      </Section>
+
+      <Section id="monad" title="02 / Monad technical findings">
+        {monadFindings.length ? <div className="cards">{monadFindings.map((item) => <Finding item={item} key={item.id} />)}</div> : <NoFindings metrics={report.monad.metrics} what="Monad technical" />}
+        <article className="panel" style={{ marginTop: 16 }}>
+          <h3>Network verification</h3>
+          <div className="table-scroll" tabIndex={0} role="region" aria-label="Network verification"><table><tbody>
+            <tr><th>Observed in the page</th><td className="mono">{value(chain.observed_chain_id)}</td></tr>
+            <tr><th>Supplied by you</th><td className="mono">{value(chain.user_chain_id)}</td></tr>
+            <tr><th>Reported by the Monad RPC</th><td className="mono">{value(chain.rpc_chain_id)} ({text(chain.rpc_status.toLowerCase())})</td></tr>
+            <tr><th>Monad attribution</th><td>{chain.monad_scope === 'VERIFIED_CHAIN_ID' ? 'The page itself was observed on Monad.' : chain.monad_scope === 'NOT_APPLICABLE' ? 'Not applicable to this target.' : 'Unknown: the page was not observed on Monad.'}</td></tr>
+            {chain.conflicts.length > 0 && <tr><th>Conflicts</th><td>{chain.conflicts.map(text).join(', ')}</td></tr>}
+          </tbody></table></div>
+          {reads?.contracts?.length ? <>
+            <p className="muted" style={{ marginTop: 12 }}>Facts about these addresses on the Monad RPC. They do not describe how the application behaves.</p>
+            {reads.contracts.map((c) => <p className="mono break" key={c.address}>{c.address} · {c.is_contract === null ? 'code unreadable' : c.is_contract ? `contract, ${c.code_bytes} bytes` : 'no bytecode'}</p>)}
+          </> : null}
+        </article>
+      </Section>
+
+      <Section id="behaviour" title="Wallet and RPC behaviour">
+        {behaviour.length ? <div className="cards">{behaviour.map((item) => <Behaviour item={item} key={item.id} />)}</div>
+          : <div className="panel"><p style={{ margin: 0 }}>This run did not include the wallet and RPC checks.</p></div>}
+      </Section>
+
+      <Section id="recommendations" title="03 / Recommendations">
+        {report.recommendations.length === 0 && <div className="panel"><p style={{ margin: 0 }}>No recommendation: recommendations are only made for measured issues.</p></div>}
+        {([['measured', 'Measured impact', 'The effect listed here was observed directly.'], ['potential', 'Potential improvements', 'The benefit is not measured. Verify it before relying on it.']] as const).map(([type, title, note]) => {
+          const list = report.recommendations.filter((r) => (r.impact.type === 'measured') === (type === 'measured'));
+          return list.length ? <div key={type} style={{ marginBottom: 16 }}><h3>{title}</h3><p className="muted">{note}</p>
+            <div className="cards">{list.map((r) => <article className="panel" key={r.id}><span className="mono">{r.metric_id}</span><p style={{ marginTop: 8 }}><strong>{r.fix}</strong></p>
+              <p style={{ margin: 0 }}>{type === 'measured' ? `Observed: ${impactDetail(r.impact)}` : `Potential: ${String(r.impact.claim ?? 'not measured')}`}</p></article>)}</div></div> : null;
+        })}
+      </Section>
+
+      <Section id="coverage" title="04 / Metric coverage">
+        <article className="panel"><div className="table-scroll" tabIndex={0} role="region" aria-label="Metric coverage"><table>
+          <thead><tr><th>Check</th><th>Result</th><th>Evidence source</th><th>What it means</th></tr></thead>
+          <tbody>{metrics.map((m) => <tr key={m.metric_id} data-testid={`metric-${m.metric_id}`}><td><span className="mono">{m.metric_id}</span><br />{text(m.key)}</td><td><Badge status={m.status} /></td><td>{m.evidence.sources.map((s) => SOURCE[s] ?? text(s)).join(', ')}</td><td>{m.summary}</td></tr>)}</tbody>
+        </table></div></article>
+        {notEvaluated.length > 0 && <article className="panel" style={{ marginTop: 16 }} data-testid="not-evaluated">
+          <h3>Not evaluated in this version ({notEvaluated.length})</h3>
+          <p className="muted">Nothing is collected for these, so they are neither passed, failed nor unknown.</p>
+          <p style={{ margin: 0 }}>{notEvaluated.map((m) => <span className="badge paper" data-testid={`metric-${m.metric_id}`} key={m.metric_id} style={{ marginRight: 8 }}>{m.metric_id} {text(m.key)}</span>)}</p>
+        </article>}
+      </Section>
+
+      <Section id="evidence" title="05 / Evidence">
+        <article className="panel">
+          <p>Page RPC calls: {report.observation.rpc_calls_initial} measured on first load, {report.observation.rpc_calls_later} more seen while exploring.</p>
+          <p>Wallet requests (synthetic wallet): {report.observation.wallet_requests.length ? report.observation.wallet_requests.map((r) => `${r.method} → ${r.outcome}`).join(', ') : 'none'}</p>
+          <p>Safety: {report.safety.signatures} signatures, {report.safety.broadcasts} broadcasts, {report.safety.blocked_requests} write requests blocked, {report.safety.denied_clicks} risky clicks refused, {report.safety.blocked_destinations} destinations blocked.</p>
+          {metrics.filter((m) => m.status !== 'UNKNOWN' && m.status !== 'NOT_APPLICABLE').map((m) => (
+            <details key={m.metric_id}><summary><span className="mono">{m.metric_id}</span>&nbsp;· {text(m.key)} · {m.evidence.kind} evidence</summary>
+              {m.evidence_refs.map((ref) => <p className="mono break" key={ref}>{ref}</p>)}<p className="mono break">{JSON.stringify(m.details)}</p></details>
+          ))}
+          {measured === 0 && <p style={{ margin: 0 }}>No check produced measured evidence.</p>}
+        </article>
+      </Section>
+
+      <Section id="contracts" title="06 / Contract provenance">
+        <article className="panel">
+          {report.contracts.length ? <div className="table-scroll" tabIndex={0} role="region" aria-label="Contract provenance"><table>
+            <thead><tr><th>Address</th><th>Where it came from</th><th>Read on RPC</th></tr></thead>
+            <tbody>{report.contracts.map((c) => <tr key={c.address}><td className="mono break">{c.address}</td><td>{[...new Set(c.sources.map((s) => SOURCE[s] ?? text(s)))].join(', ')}</td><td>{c.analyzed ? 'Yes' : 'No'}</td></tr>)}</tbody>
+          </table></div> : <p style={{ margin: 0 }}>No contract address was observed or supplied.</p>}
+        </article>
+      </Section>
+
+      <Section id="limits" title="07 / Measurement limitations">
+        <article className="panel"><ul>{report.limitations.map((line) => <li key={line}>{line}</li>)}</ul>
+          <details><summary>What stayed unknown ({report.unknown_gaps.length})</summary>{report.unknown_gaps.map((gap) => <p key={gap.metric_id}><span className="mono">{gap.metric_id}</span> {gap.reason}</p>)}</details>
+        </article>
+      </Section>
+    </>
+  );
+}
+
+export function Report({ id }: { id: string }) {
+  const view = useJob(id);
+  const shell = { label: 'ANALYSIS REPORT', footer: 'ANALYSIS REPORT · LOCAL PREVIEW' };
+  const state = view.error ? { title: 'This report could not be opened.', text: view.error.message }
+    : view.resultsError ? { title: 'The report is unavailable.', text: view.resultsError }
+    : view.status && isTerminal(view.status) && view.status !== 'completed' ? { title: 'There is no report for this investigation.', text: view.job?.error?.message ?? `The job was ${text(view.status)}.` }
+    : view.report ? null : { title: view.status && !isTerminal(view.status) ? 'The investigation is still running.' : 'Loading the report…', text: '' };
+  return (
+    <Shell {...shell}>
+      <div style={{ paddingTop: 24 }}><Stepper current={3} /></div>
+      <RecordedNotice source={view.job?.source} />
+      {state ? <div className="panel" role="status" style={{ margin: '24px 0' }}><h3>{state.title}</h3><p>{state.text}</p><Link className="btn secondary" to={`/jobs/${id}`}>Back to the investigation</Link></div>
+        : <ReportBody report={view.report!} />}
+      <div className="row" style={{ padding: '32px 0 64px' }}><Link className="btn" to="/setup">Investigate another dApp →</Link></div>
+    </Shell>
+  );
+}

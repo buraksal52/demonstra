@@ -1,0 +1,13 @@
+{
+  "id": "c002d7a3-adac-48ec-85a3-77a9dd11a354",
+  "request": {
+    "url": "http://127.0.0.1:57782/",
+    "applicationType": "web3"
+  },
+  "createdAt": "2026-12-04T17:50:48.931Z",
+  "finishedAt": "2026-12-04T17:51:06.082Z",
+  "source": {
+    "kind": "recorded_controlled",
+    "capturedAt": "2026-12-04T17:51:06.082Z"
+  }
+}
