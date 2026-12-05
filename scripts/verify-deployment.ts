@@ -32,6 +32,7 @@ try {
       await page.waitForTimeout(1500);
       await page.screenshot({ path: join(shots, `${label}-investigation.png`) , fullPage: true });
       await page.getByRole('link', { name: 'View Analysis Report' }).click();
+      await page.getByRole('button', { name: 'Show the full report' }).click();
       await page.waitForSelector('#coverage');
       await page.screenshot({ path: join(shots, `${label}-report.png`), fullPage: true });
     }

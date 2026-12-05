@@ -140,6 +140,10 @@ test('landing → setup → investigation → report, with Mon on the recorded t
 
   await page.getByRole('link', { name: 'View Analysis Report' }).click();
   await page.waitForURL(new RegExp(`/jobs/${id}/report$`));
+  await page.getByTestId('report-summary').waitFor();
+  assert.equal(await page.locator('#coverage').count(), 0, 'details stay folded until asked for');
+  await shot(page, '05a-summary', false);
+  await page.getByRole('button', { name: 'Show the full report' }).click();
   await page.waitForSelector('#coverage');
   for (const heading of ['Web3 usability findings', 'Monad technical findings', 'Wallet and RPC behaviour', 'Recommendations', 'Metric coverage', 'Evidence', 'Contract provenance', 'Measurement limitations']) {
     assert.ok(await page.getByRole('heading', { name: new RegExp(heading) }).count() >= 1, heading);
@@ -158,7 +162,7 @@ test('landing → setup → investigation → report, with Mon on the recorded t
   await shot(page, '06-report-mobile');
 
   await page.reload();
-  await page.waitForSelector('#coverage'); // deep link works
+  await page.getByTestId('report-summary').waitFor(); // deep link works
   assert.deepEqual(s.problems, []);
   await s.stop();
 });
@@ -207,6 +211,7 @@ test('timeout and missing replay do not break the interface', { timeout: 200_000
   assert.equal(await s.page.locator('[aria-label="Investigation replay"] .vp img.capture').count(), 0);
   await shot(s.page, '10-no-replay', false);
   await s.page.getByRole('link', { name: 'View Analysis Report' }).click();
+  await s.page.getByRole('button', { name: 'Show the full report' }).click();
   await s.page.waitForSelector('text=No replay was recorded');
   assert.deepEqual(s.problems, []);
   await s.stop();

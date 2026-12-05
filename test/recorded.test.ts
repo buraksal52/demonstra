@@ -44,6 +44,7 @@ test('live failure → recorded real run with notice, report and replay', { time
     assert.match(await page.getByTestId('recorded-notice').innerText(), /Recorded real run[\s\S]*not a live analysis/i);
     await page.waitForSelector('.vp img.capture');
     await page.getByRole('link', { name: 'View Analysis Report' }).click();
+    await page.getByRole('button', { name: 'Show the full report' }).click().catch(() => {});
     await page.waitForSelector('#coverage');
     assert.match(await page.getByTestId('recorded-notice').innerText(), /not a live analysis/);
     const controlled = server.store.recorded().find((j) => j.source!.kind === 'recorded_controlled')!;

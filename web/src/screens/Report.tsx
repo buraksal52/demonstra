@@ -1,5 +1,7 @@
 // The report uses the reference layout while keeping checks, evidence and presentation separate.
+import { useState } from 'react';
 import { useJob, isTerminal } from '../useJob.ts';
+import { ReportSummary } from './ReportSummary.tsx';
 import { Link, RecordedNotice, Shell, Stepper } from '../ui.tsx';
 import { api, type ApiError } from '../api.ts';
 import type { BehaviourCheck, EvidenceEntry, MetricStatus, ModuleCheck, ProductModules, Recommendation, Report as ReportData, ReportMetric } from '../../../src/contract.ts';
@@ -93,6 +95,8 @@ function EvidenceRecord({ item, index, jobId }: { item: EvidenceEntry; index: nu
 const impactDetail = (impact: Record<string, unknown>) => Object.entries(impact).filter(([key]) => key !== 'type').map(([key, value]) => `${text(key)}: ${String(value)}`).join(' · ');
 
 export function ReportBody({ report, replayError = null, replayLoading = false }: { report: ReportData; replayError?: ApiError | null; replayLoading?: boolean }) {
+  // Older reports without module checks have no summary to show, so they open in full.
+  const [full, setFull] = useState(report.modules === undefined);
   const all = [...report.web3.metrics, ...report.monad.metrics];
   const metrics = all.filter((m) => m.status !== 'NOT_EVALUATED');
   const notEvaluated = all.filter((m) => m.status === 'NOT_EVALUATED');
@@ -112,10 +116,6 @@ export function ReportBody({ report, replayError = null, replayLoading = false }
 
   return (
     <>
-      <nav aria-label="Report sections" className="row" style={{ gap: 4, marginTop: 16 }}>
-        {[['modules', 'Modules'], ['journey', 'Journey'], ['web3', 'Web3 usability'], ['monad', 'Monad technical'], ['behaviour', 'Wallet and RPC'], ['recommendations', 'Recommendations'], ['coverage', 'Coverage'], ['evidence', 'Evidence'], ['contracts', 'Addresses'], ['limits', 'Limitations']].map(([id, name]) => <a className="nav-link" href={`#${id}`} key={id}>{name}</a>)}
-      </nav>
-
       <div className="panel featured purple" style={{ marginTop: 16 }}>
         <span className="mono">ANALYSIS REPORT</span>
         <h2 className="break" style={{ marginTop: 4 }}>{report.target.title || report.target.requested_url}</h2>
@@ -124,6 +124,15 @@ export function ReportBody({ report, replayError = null, replayLoading = false }
           <span className="badge paper">Product acceptance: not assessed</span>
         </div>
       </div>
+
+      {report.modules && <>
+        <ReportSummary report={report} />
+        <div className="row" style={{ marginTop: 24 }}><button className="btn" type="button" aria-expanded={full} onClick={() => setFull(!full)}>{full ? 'Hide the full report' : 'Show the full report'}</button></div>
+      </>}
+      {full && <>
+      <nav aria-label="Report sections" className="row" style={{ gap: 4, marginTop: 16 }}>
+        {[['modules', 'Modules'], ['journey', 'Journey'], ['web3', 'Web3 usability'], ['monad', 'Monad technical'], ['behaviour', 'Wallet and RPC'], ['recommendations', 'Recommendations'], ['coverage', 'Coverage'], ['evidence', 'Evidence'], ['contracts', 'Addresses'], ['limits', 'Limitations']].map(([id, name]) => <a className="nav-link" href={`#${id}`} key={id}>{name}</a>)}
+      </nav>
 
       <div className="metrics" style={{ marginTop: 16 }}>
         <article className="panel"><h3>Measured metrics</h3><div className="metric">{measured}<small style={{ fontSize: 20 }}>/{metrics.length}</small></div></article>
@@ -246,6 +255,7 @@ export function ReportBody({ report, replayError = null, replayLoading = false }
           <details><summary>What stayed unknown ({report.unknown_gaps.length})</summary>{report.unknown_gaps.map((gap) => <p key={gap.metric_id}><span className="mono">{gap.metric_id}</span> {gap.reason}</p>)}</details>
         </article>
       </Section>
+      </>}
     </>
   );
 }
