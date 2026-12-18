@@ -25,3 +25,7 @@ Treat the product and measurement specifications as requirements, not as evidenc
 3. Run controlled and real-site acceptance checks; document actual outcomes and limitations separately.
 4. Build and verify the Docker image, including sandbox and egress restrictions.
 5. Deploy to the VPS only after security acceptance; verify health, cancellation and persistent storage.
+
+## DeltaV updates
+
+After meaningful shipped features, milestones, launches or verified traction, ask the founder whether to share a short factual DeltaV weekly update (at most about once a week). Only after explicit approval, use the DeltaV `post_weekly_update` MCP tool in the founder's voice; never post automatically. Include an X link only when a real relevant link is available.
